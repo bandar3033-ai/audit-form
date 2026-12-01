@@ -345,18 +345,37 @@
                             <i class="fa-solid fa-file-excel text-emerald-400"></i>
                             <span>تصدير XLSX</span>
                         </button>
-                        <div class="inline-flex items-center bg-slate-900/90 border border-slate-700 rounded-full p-0.5 gap-0.5">
+                        <div class="inline-flex flex-wrap items-center bg-slate-900/90 border border-slate-700 rounded-2xl sm:rounded-full p-1 gap-1.5">
                             <label for="pdfEditedFilterSelect" class="sr-only">تحديد حالة التعديل لتقرير PDF</label>
                             <select
                                 id="pdfEditedFilterSelect"
                                 aria-label="تحديد حالة التعديل لتقرير PDF"
                                 title="تحديد حالة التعديل لتقرير PDF"
-                                class="bg-transparent text-slate-200 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-full outline-none focus:text-cyan-300 cursor-pointer"
+                                class="bg-slate-800/80 text-slate-200 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-full outline-none focus:text-cyan-300 cursor-pointer"
                             >
                                 <option value="all" class="bg-slate-900 text-slate-200">تقرير PDF: الكل (معدّل وغير معدّل)</option>
                                 <option value="نعم" class="bg-slate-900 text-slate-200">تقرير PDF: تم التعديل (نعم)</option>
                                 <option value="لا" class="bg-slate-900 text-slate-200">تقرير PDF: لم يتم التعديل (لا)</option>
                             </select>
+                            <label for="pdfDateFromInput" class="text-[11px] sm:text-xs font-bold text-cyan-300 px-1.5">من تاريخ</label>
+                            <input
+                                type="date"
+                                id="pdfDateFromInput"
+                                aria-label="من تاريخ لتقرير PDF"
+                                title="من تاريخ لتقرير PDF"
+                                class="bg-slate-800 text-slate-100 border border-slate-600 text-xs font-bold px-2.5 py-1 rounded-full outline-none focus:border-cyan-400 cursor-pointer"
+                            >
+                            <label for="pdfDateToInput" class="text-[11px] sm:text-xs font-bold text-cyan-300 px-1.5">إلى تاريخ</label>
+                            <input
+                                type="date"
+                                id="pdfDateToInput"
+                                aria-label="إلى تاريخ لتقرير PDF"
+                                title="إلى تاريخ لتقرير PDF"
+                                class="bg-slate-800 text-slate-100 border border-slate-600 text-xs font-bold px-2.5 py-1 rounded-full outline-none focus:border-cyan-400 cursor-pointer"
+                            >
+                            <button type="button" id="clearPdfDatesBtn" title="مسح نطاق التاريخ" aria-label="مسح نطاق التاريخ" class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-600 px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer">
+                                ✕
+                            </button>
                             <button type="button" id="exportPdfBtn" class="btn-slate px-4 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
                                 <i class="fa-solid fa-file-pdf text-red-400"></i>
                                 <span>تصدير PDF</span>
@@ -1865,29 +1884,50 @@
                 return 'الكل (معدّل وغير معدّل)';
             }
 
-            function getPdfTargetRecords(editedFilter) {
-                const baseList = getFilteredRecords();
-                if (editedFilter === 'نعم') {
-                    return baseList.filter(r => normalizeText(r.edited) === 'نعم');
-                }
-                if (editedFilter === 'لا') {
-                    return baseList.filter(r => normalizeText(r.edited) === 'لا');
-                }
-                return baseList;
+            // قراءة نطاق التاريخ ("من تاريخ" و"إلى تاريخ") لتقرير PDF
+            function getPdfDateRangeFilter() {
+                const dateFrom = normalizeText(document.getElementById('pdfDateFromInput')?.value || '');
+                const dateTo = normalizeText(document.getElementById('pdfDateToInput')?.value || '');
+                return { dateFrom, dateTo };
             }
 
-            function buildPdfReportHtml(targetRecords, allIncludedRecords, editedFilter, pageNumber = 1, totalPages = 1) {
+            // صياغة وصف مقروء لنطاق التاريخ المحدد
+            function getPdfDateRangeLabel(dateFrom, dateTo) {
+                if (dateFrom && dateTo) return `من ${dateFrom} إلى ${dateTo}`;
+                if (dateFrom) return `من ${dateFrom} إلى الأحدث`;
+                if (dateTo) return `حتى ${dateTo}`;
+                return 'جميع التواريخ';
+            }
+
+            // تصفية السجلات لتقرير PDF حسب حالة التعديل ونطاق التاريخ ("من" و"إلى")
+            function getPdfTargetRecords(editedFilter, dateFrom = '', dateTo = '') {
+                const baseList = getFilteredRecords();
+                return baseList.filter(r => {
+                    if (editedFilter === 'نعم' && normalizeText(r.edited) !== 'نعم') return false;
+                    if (editedFilter === 'لا' && normalizeText(r.edited) !== 'لا') return false;
+
+                    const recDate = normalizeText(r.caseDate);
+                    if (dateFrom && (!recDate || recDate < dateFrom)) return false;
+                    if (dateTo && (!recDate || recDate > dateTo)) return false;
+
+                    return true;
+                });
+            }
+
+            // بناء HTML الخاص بتقرير PDF مع عرض حالة التعديل والنطاق الزمني والإحصائيات
+            function buildPdfReportHtml(targetRecords, allIncludedRecords, editedFilter, dateFrom = '', dateTo = '', pageNumber = 1, totalPages = 1) {
                 const issuedAt = formatTimestampArabic(new Date().toISOString());
                 const issuerName = currentUser?.displayName || currentUser?.username || 'مدير النظام';
                 const issuerUsername = currentUser?.username || 'admin';
                 const filterLabel = getPdfEditedFilterLabel(editedFilter);
+                const dateRangeLabel = getPdfDateRangeLabel(dateFrom, dateTo);
                 const includedList = Array.isArray(allIncludedRecords) ? allIncludedRecords : targetRecords;
                 const includedCount = includedList.length;
                 const yesEditedCount = includedList.filter(r => normalizeText(r.edited) === 'نعم').length;
                 const noEditedCount = includedList.filter(r => normalizeText(r.edited) === 'لا').length;
 
                 const rowsHtml = targetRecords.length === 0
-                    ? `<tr><td colspan="14" style="padding: 18px; text-align: center; color: #64748b; font-weight: 700; border: 1px solid #cbd5e1;">لا توجد سجلات مطابقة لحالة التعديل المختارة (${escapeHtml(filterLabel)}).</td></tr>`
+                    ? `<tr><td colspan="14" style="padding: 18px; text-align: center; color: #64748b; font-weight: 700; border: 1px solid #cbd5e1;">لا توجد سجلات مطابقة لمعايير التقرير (${escapeHtml(filterLabel)} • ${escapeHtml(dateRangeLabel)}).</td></tr>`
                     : targetRecords.map((rec, idx) => {
                         const globalIndex = records.indexOf(rec);
                         const displaySeq = globalIndex >= 0 ? globalIndex + 1 : idx + 1;
@@ -1925,11 +1965,11 @@
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px;">
                             <div>
                                 <div style="display: inline-block; background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;">
-                                    نظام رصد ومتابعة البيانات • حالة التعديل: ${escapeHtml(filterLabel)}
+                                    نظام رصد ومتابعة البيانات • حالة التعديل: ${escapeHtml(filterLabel)} • الفترة: ${escapeHtml(dateRangeLabel)}
                                 </div>
                                 <h1 style="margin: 0; font-size: 24px; font-weight: 900; color: #0f172a;">تقرير أستمارة رصد البيانات</h1>
                                 <p style="margin: 4px 0 0 0; font-size: 12px; color: #475569; font-weight: 600;">
-                                    حالة التعديل المحددة: <strong>${escapeHtml(filterLabel)}</strong> | أصدر التقرير بواسطة: <strong>${escapeHtml(issuerName)}</strong> (${escapeHtml(issuerUsername)}) | تاريخ ووقت الإصدار: <strong>${escapeHtml(issuedAt)}</strong>
+                                    النطاق الزمني: <strong>${escapeHtml(dateRangeLabel)}</strong> | حالة التعديل: <strong>${escapeHtml(filterLabel)}</strong> | أصدر التقرير بواسطة: <strong>${escapeHtml(issuerName)}</strong> (${escapeHtml(issuerUsername)}) | تاريخ ووقت الإصدار: <strong>${escapeHtml(issuedAt)}</strong>
                                 </p>
                             </div>
                             <div style="text-align: left; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px;">
@@ -1941,7 +1981,7 @@
                         <!-- البطاقات الإحصائية المختصرة -->
                         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px;">
                             <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 14px;">
-                                <div style="font-size: 11px; color: #0369a1; font-weight: 700;">إجمالي السجلات المشمولة (${escapeHtml(filterLabel)})</div>
+                                <div style="font-size: 11px; color: #0369a1; font-weight: 700;">إجمالي السجلات المشمولة (${escapeHtml(dateRangeLabel)} • ${escapeHtml(filterLabel)})</div>
                                 <div style="font-size: 18px; font-weight: 900; color: #0c4a6e;">${includedCount}</div>
                             </div>
                             <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 14px;">
@@ -1988,15 +2028,28 @@
                 `;
             }
 
+            // تصدير تقرير PDF مع التحقق من نطاق التاريخ وحالة التعديل
             async function exportToPdf() {
                 try {
                     const editedFilter = getPdfEditedFilterValue();
                     const filterLabel = getPdfEditedFilterLabel(editedFilter);
-                    const sourceList = getPdfTargetRecords(editedFilter);
+                    const { dateFrom, dateTo } = getPdfDateRangeFilter();
+
+                    if (dateFrom && dateTo && dateFrom > dateTo) {
+                        showBanner(
+                            'عذراً، قيمة "من تاريخ" لا يمكن أن تكون بعد قيمة "إلى تاريخ". يرجى تصحيح النطاق الزمني.',
+                            'warning'
+                        );
+                        document.getElementById('pdfDateFromInput')?.focus();
+                        return;
+                    }
+
+                    const dateRangeLabel = getPdfDateRangeLabel(dateFrom, dateTo);
+                    const sourceList = getPdfTargetRecords(editedFilter, dateFrom, dateTo);
 
                     if (sourceList.length === 0) {
                         showBanner(
-                            `لا توجد سجلات تطابق حالة التعديل (${filterLabel}) لتصديرها في تقرير PDF.`,
+                            `لا توجد سجلات تطابق حالة التعديل (${filterLabel}) والنطاق الزمني (${dateRangeLabel}) لتصديرها في تقرير PDF.`,
                             'warning'
                         );
                         return;
@@ -2024,7 +2077,7 @@
                     for (let pageIndex = 0; pageIndex < totalPages; pageIndex++) {
                         const start = pageIndex * rowsPerPage;
                         const chunk = sourceList.slice(start, start + rowsPerPage);
-                        reportContainer.innerHTML = buildPdfReportHtml(chunk, sourceList, editedFilter, pageIndex + 1, totalPages);
+                        reportContainer.innerHTML = buildPdfReportHtml(chunk, sourceList, editedFilter, dateFrom, dateTo, pageIndex + 1, totalPages);
 
                         const canvas = await html2canvas(reportContainer, {
                             backgroundColor: '#ffffff',
@@ -2048,9 +2101,10 @@
                     }
 
                     reportContainer.innerHTML = '';
-                    const suffix = editedFilter === 'نعم' ? '_معدلة' : (editedFilter === 'لا' ? '_غير_معدلة' : '');
-                    pdf.save(`تقرير_أستمارة_رصد_البيانات${suffix}.pdf`);
-                    showBanner(`تم إنشاء وتصدير تقرير PDF (${filterLabel}) بنجاح.`, 'success');
+                    const editedSuffix = editedFilter === 'نعم' ? '_معدلة' : (editedFilter === 'لا' ? '_غير_معدلة' : '');
+                    const dateSuffix = (dateFrom || dateTo) ? `_${dateFrom || 'البداية'}_الى_${dateTo || 'النهاية'}` : '';
+                    pdf.save(`تقرير_أستمارة_رصد_البيانات${editedSuffix}${dateSuffix}.pdf`);
+                    showBanner(`تم إنشاء وتصدير تقرير PDF (${filterLabel} • ${dateRangeLabel}) بنجاح.`, 'success');
                 } catch (_) {
                     window.print();
                 }
@@ -2216,7 +2270,6 @@
                 document.getElementById('closeBannerBtn')?.addEventListener('click', hideBanner);
 
                 // نافذة إدارة المستخدمين
-                const usersModal = document.getElementById('usersModal');
                 document.getElementById('openUsersModalBtn')?.addEventListener('click', function () {
                     openUsersModalWithGuard();
                 });
@@ -2364,6 +2417,13 @@
                 });
 
                 document.getElementById('exportExcelBtn')?.addEventListener('click', exportToExcel);
+                document.getElementById('clearPdfDatesBtn')?.addEventListener('click', function () {
+                    const fromEl = document.getElementById('pdfDateFromInput');
+                    const toEl = document.getElementById('pdfDateToInput');
+                    if (fromEl) fromEl.value = '';
+                    if (toEl) toEl.value = '';
+                    showBanner('تم مسح نطاق التاريخ لتقرير PDF.', 'info');
+                });
                 document.getElementById('exportPdfBtn')?.addEventListener('click', exportToPdf);
                 document.getElementById('exportJsonBtn')?.addEventListener('click', exportToJson);
                 document.getElementById('importJsonBtn')?.addEventListener('click', function () {
