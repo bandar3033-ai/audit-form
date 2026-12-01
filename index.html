@@ -316,10 +316,23 @@
                             <i class="fa-solid fa-file-excel text-emerald-400"></i>
                             <span>تصدير XLSX</span>
                         </button>
-                        <button type="button" id="exportPdfBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-file-pdf text-red-400"></i>
-                            <span>تصدير PDF</span>
-                        </button>
+                        <div class="inline-flex items-center bg-slate-900/90 border border-slate-700 rounded-full p-0.5 gap-0.5">
+                            <label for="pdfEditedFilterSelect" class="sr-only">تحديد حالة التعديل لتقرير PDF</label>
+                            <select
+                                id="pdfEditedFilterSelect"
+                                aria-label="تحديد حالة التعديل لتقرير PDF"
+                                title="تحديد حالة التعديل لتقرير PDF"
+                                class="bg-transparent text-slate-200 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-full outline-none focus:text-cyan-300 cursor-pointer"
+                            >
+                                <option value="all" class="bg-slate-900 text-slate-200">تقرير PDF: الكل (معدّل وغير معدّل)</option>
+                                <option value="نعم" class="bg-slate-900 text-slate-200">تقرير PDF: تم التعديل (نعم)</option>
+                                <option value="لا" class="bg-slate-900 text-slate-200">تقرير PDF: لم يتم التعديل (لا)</option>
+                            </select>
+                            <button type="button" id="exportPdfBtn" class="btn-slate px-4 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-file-pdf text-red-400"></i>
+                                <span>تصدير PDF</span>
+                            </button>
+                        </div>
                         <button type="button" id="exportJsonBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-file-code text-amber-400"></i>
                             <span>تصدير JSON</span>
@@ -1736,16 +1749,41 @@
                 showBanner('تم تصدير ملف XLSX بنجاح.', 'success');
             }
 
-            function buildPdfReportHtml(targetRecords, pageNumber = 1, totalPages = 1) {
+            function getPdfEditedFilterValue() {
+                const val = normalizeText(document.getElementById('pdfEditedFilterSelect')?.value || 'all');
+                if (val === 'نعم' || val === 'لا') return val;
+                return 'all';
+            }
+
+            function getPdfEditedFilterLabel(filterVal) {
+                if (filterVal === 'نعم') return 'تم التعديل (نعم)';
+                if (filterVal === 'لا') return 'لم يتم التعديل (لا)';
+                return 'الكل (معدّل وغير معدّل)';
+            }
+
+            function getPdfTargetRecords(editedFilter) {
+                const baseList = getFilteredRecords();
+                if (editedFilter === 'نعم') {
+                    return baseList.filter(r => normalizeText(r.edited) === 'نعم');
+                }
+                if (editedFilter === 'لا') {
+                    return baseList.filter(r => normalizeText(r.edited) === 'لا');
+                }
+                return baseList;
+            }
+
+            function buildPdfReportHtml(targetRecords, allIncludedRecords, editedFilter, pageNumber = 1, totalPages = 1) {
                 const issuedAt = formatTimestampArabic(new Date().toISOString());
                 const issuerName = currentUser?.displayName || currentUser?.username || 'مدير النظام';
                 const issuerUsername = currentUser?.username || 'admin';
-                const totalCount = records.length;
-                const matchingClassificationCount = records.filter(r => r.caseClassificationCorrect === 'نعم').length;
-                const editedRecordsCount = records.filter(r => r.edited === 'نعم').length;
+                const filterLabel = getPdfEditedFilterLabel(editedFilter);
+                const includedList = Array.isArray(allIncludedRecords) ? allIncludedRecords : targetRecords;
+                const includedCount = includedList.length;
+                const yesEditedCount = includedList.filter(r => normalizeText(r.edited) === 'نعم').length;
+                const noEditedCount = includedList.filter(r => normalizeText(r.edited) === 'لا').length;
 
                 const rowsHtml = targetRecords.length === 0
-                    ? `<tr><td colspan="14" style="padding: 18px; text-align: center; color: #64748b; font-weight: 700; border: 1px solid #cbd5e1;">لا توجد سجلات مرصودة لعرضها في التقرير.</td></tr>`
+                    ? `<tr><td colspan="14" style="padding: 18px; text-align: center; color: #64748b; font-weight: 700; border: 1px solid #cbd5e1;">لا توجد سجلات مطابقة لحالة التعديل المختارة (${escapeHtml(filterLabel)}).</td></tr>`
                     : targetRecords.map((rec, idx) => {
                         const globalIndex = records.indexOf(rec);
                         const displaySeq = globalIndex >= 0 ? globalIndex + 1 : idx + 1;
@@ -1767,7 +1805,7 @@
                                 <td style="border: 1px solid #cbd5e1; padding: 7px 6px; text-align: center;">${escapeHtml(rec.caseClassificationCorrect)}</td>
                                 <td style="border: 1px solid #cbd5e1; padding: 7px 6px;">${escapeHtml(rec.classificationClarification || '-')}</td>
                                 <td style="border: 1px solid #cbd5e1; padding: 7px 6px; max-width: 200px; word-break: break-word;">${escapeHtml(rec.observedNotes)}</td>
-                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; text-align: center;">${escapeHtml(rec.edited)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; text-align: center; font-weight: 700;">${escapeHtml(rec.edited)}</td>
                                 <td style="border: 1px solid #cbd5e1; padding: 7px 6px;">
                                     <div style="font-weight: 700; color: #0f172a;">${escapeHtml(entryName)}</div>
                                     ${entryUser ? `<div style="font-size: 10px; color: #475569;" dir="ltr">@${escapeHtml(entryUser)}</div>` : ''}
@@ -1783,32 +1821,32 @@
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px;">
                             <div>
                                 <div style="display: inline-block; background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;">
-                                    نظام رصد ومتابعة البيانات
+                                    نظام رصد ومتابعة البيانات • حالة التعديل: ${escapeHtml(filterLabel)}
                                 </div>
                                 <h1 style="margin: 0; font-size: 24px; font-weight: 900; color: #0f172a;">تقرير أستمارة رصد البيانات</h1>
                                 <p style="margin: 4px 0 0 0; font-size: 12px; color: #475569; font-weight: 600;">
-                                    أصدر التقرير بواسطة: <strong>${escapeHtml(issuerName)}</strong> (${escapeHtml(issuerUsername)}) | تاريخ ووقت الإصدار: <strong>${escapeHtml(issuedAt)}</strong>
+                                    حالة التعديل المحددة: <strong>${escapeHtml(filterLabel)}</strong> | أصدر التقرير بواسطة: <strong>${escapeHtml(issuerName)}</strong> (${escapeHtml(issuerUsername)}) | تاريخ ووقت الإصدار: <strong>${escapeHtml(issuedAt)}</strong>
                                 </p>
                             </div>
                             <div style="text-align: left; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px;">
-                                <div style="font-size: 11px; color: #64748b; font-weight: 700;">إجمالي السجلات المرصودة</div>
-                                <div style="font-size: 22px; font-weight: 900; color: #0e7490;">${totalCount}</div>
+                                <div style="font-size: 11px; color: #64748b; font-weight: 700;">السجلات المشمولة في التقرير</div>
+                                <div style="font-size: 22px; font-weight: 900; color: #0e7490;">${includedCount}</div>
                             </div>
                         </div>
 
                         <!-- البطاقات الإحصائية المختصرة -->
                         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px;">
                             <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 14px;">
-                                <div style="font-size: 11px; color: #0369a1; font-weight: 700;">إجمالي السجلات</div>
-                                <div style="font-size: 18px; font-weight: 900; color: #0c4a6e;">${totalCount}</div>
+                                <div style="font-size: 11px; color: #0369a1; font-weight: 700;">إجمالي السجلات المشمولة (${escapeHtml(filterLabel)})</div>
+                                <div style="font-size: 18px; font-weight: 900; color: #0c4a6e;">${includedCount}</div>
                             </div>
                             <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 14px;">
-                                <div style="font-size: 11px; color: #047857; font-weight: 700;">السجلات المطابقة للتصنيف</div>
-                                <div style="font-size: 18px; font-weight: 900; color: #064e3b;">${matchingClassificationCount}</div>
+                                <div style="font-size: 11px; color: #047857; font-weight: 700;">تم التعديل (نعم)</div>
+                                <div style="font-size: 18px; font-weight: 900; color: #064e3b;">${yesEditedCount}</div>
                             </div>
                             <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px;">
-                                <div style="font-size: 11px; color: #b45309; font-weight: 700;">السجلات المعدلة</div>
-                                <div style="font-size: 18px; font-weight: 900; color: #78350f;">${editedRecordsCount}</div>
+                                <div style="font-size: 11px; color: #b45309; font-weight: 700;">لم يتم التعديل (لا)</div>
+                                <div style="font-size: 18px; font-weight: 900; color: #78350f;">${noEditedCount}</div>
                             </div>
                         </div>
 
@@ -1848,6 +1886,18 @@
 
             async function exportToPdf() {
                 try {
+                    const editedFilter = getPdfEditedFilterValue();
+                    const filterLabel = getPdfEditedFilterLabel(editedFilter);
+                    const sourceList = getPdfTargetRecords(editedFilter);
+
+                    if (sourceList.length === 0) {
+                        showBanner(
+                            `لا توجد سجلات تطابق حالة التعديل (${filterLabel}) لتصديرها في تقرير PDF.`,
+                            'warning'
+                        );
+                        return;
+                    }
+
                     if (typeof html2canvas === 'undefined' || !window.jspdf || !window.jspdf.jsPDF) {
                         window.print();
                         return;
@@ -1860,7 +1910,6 @@
                     }
 
                     const rowsPerPage = 12;
-                    const sourceList = records.length > 0 ? records : [];
                     const totalPages = Math.max(1, Math.ceil(sourceList.length / rowsPerPage));
                     const { jsPDF } = window.jspdf;
                     const pdf = new jsPDF('l', 'mm', 'a4');
@@ -1871,7 +1920,7 @@
                     for (let pageIndex = 0; pageIndex < totalPages; pageIndex++) {
                         const start = pageIndex * rowsPerPage;
                         const chunk = sourceList.slice(start, start + rowsPerPage);
-                        reportContainer.innerHTML = buildPdfReportHtml(chunk, pageIndex + 1, totalPages);
+                        reportContainer.innerHTML = buildPdfReportHtml(chunk, sourceList, editedFilter, pageIndex + 1, totalPages);
 
                         const canvas = await html2canvas(reportContainer, {
                             backgroundColor: '#ffffff',
@@ -1895,8 +1944,9 @@
                     }
 
                     reportContainer.innerHTML = '';
-                    pdf.save('تقرير_أستمارة_رصد_البيانات.pdf');
-                    showBanner('تم إنشاء وتصدير تقرير PDF بنجاح.', 'success');
+                    const suffix = editedFilter === 'نعم' ? '_معدلة' : (editedFilter === 'لا' ? '_غير_معدلة' : '');
+                    pdf.save(`تقرير_أستمارة_رصد_البيانات${suffix}.pdf`);
+                    showBanner(`تم إنشاء وتصدير تقرير PDF (${filterLabel}) بنجاح.`, 'success');
                 } catch (_) {
                     window.print();
                 }
