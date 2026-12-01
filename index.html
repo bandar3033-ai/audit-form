@@ -80,9 +80,17 @@
             transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
         }
 
-        .field-input:focus {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        /* ضبط خاص لحقل التاريخ لمنع تمدد أداة التقويم أو تجاوزها للحواف على الجوال */
+        input[type="date"].field-input {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            height: 46px;
+            line-height: normal;
+            padding: 8px 12px;
+            -webkit-appearance: none;
+            appearance: none;
         }
 
         /* تنسيق الخانة عند تعطيلها عندما لا تكون الإجابة «لا» */
@@ -326,11 +334,11 @@
 
                 <!-- 3. التاريخ القضيه -->
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
+                    <div class="md:col-span-5 min-w-0">
                         <label for="caseDate" class="field-label">التاريخ القضيه</label>
                     </div>
-                    <div class="md:col-span-7">
-                        <input type="date" id="caseDate" class="field-input">
+                    <div class="md:col-span-7 min-w-0 w-full max-w-full overflow-hidden rounded-[6px]">
+                        <input type="date" id="caseDate" class="field-input w-full min-w-0 max-w-full box-border">
                     </div>
                 </div>
 
