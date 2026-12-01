@@ -84,7 +84,12 @@
             cursor: not-allowed;
         }
 
-        /* Print stylesheet hiding interactive controls and database table */
+        /* Dedicated PDF export table container hidden on screen */
+        #pdfExportContainer {
+            display: none;
+        }
+
+        /* Print / Save as PDF stylesheet */
         @media print {
             .no-print {
                 display: none !important;
@@ -98,6 +103,32 @@
                 max-width: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
+            }
+            body.pdf-export-mode main > section.form-shell:first-of-type {
+                display: none !important;
+            }
+            body.pdf-export-mode #pdfExportContainer {
+                display: block !important;
+                width: 100% !important;
+                direction: rtl;
+            }
+            #pdfExportContainer table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 11px;
+            }
+            #pdfExportContainer th,
+            #pdfExportContainer td {
+                border: 1px solid #475569;
+                padding: 5px;
+                text-align: center;
+                word-break: break-word;
+            }
+            #pdfExportContainer th {
+                background-color: #383838 !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
         }
     </style>
@@ -128,6 +159,10 @@
                 <button type="button" id="exportExcelBtn" class="px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition flex items-center gap-1.5">
                     <i class="fa-solid fa-file-excel"></i>
                     <span>تصدير إلى إكسل</span>
+                </button>
+                <button type="button" id="exportPdfBtn" class="px-3.5 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>تصدير PDF</span>
                 </button>
                 <button type="button" id="exportJsonBtn" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition flex items-center gap-1.5">
                     <i class="fa-solid fa-file-export"></i>
@@ -184,4 +219,393 @@
                     إضافة ضابط قضية ثابت جديد:
                 </label>
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" id="newOfficerInput" placeholder="اكتب اسم ضابط القضيه..." class="field-input text-
+                    <input type="text" id="newOfficerInput" placeholder="اكتب اسم ضابط القضيه..." class="field-input text-right text-sm min-h-[42px] py-2">
+                    <button type="button" id="addOfficerBtn" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition shrink-0">
+                        إضافة ضابط
+                    </button>
+                </div>
+                <div id="fixedOfficersContainer" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-3 flex justify-end">
+                <button type="button" id="doneFixedListsBtn" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-lg transition">
+                    تم
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Form Container -->
+    <main class="max-w-5xl mx-auto mt-6 px-4">
+        <section class="form-shell bg-[#c0c0c0] p-4 sm:p-8 rounded-xl shadow-xl border border-gray-400">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-gray-400/80">
+                <h2 id="formModeHeading" class="text-lg sm:text-xl font-extrabold text-slate-900">
+                    إدخال سجل جديد
+                </h2>
+                <span id="editModeBadge" class="hidden bg-amber-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-xs">
+                    وضع التعديل نشط
+                </span>
+            </div>
+
+            <form id="monitoringForm" class="space-y-5" novalidate>
+
+                <!-- 1. اسم الجهه -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="agencyName" class="field-label">اسم الجهه</label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <input type="text" id="agencyName" list="fixedAgenciesDatalist" placeholder="اختر أو اكتب اسم الجهه..." class="field-input" autocomplete="off">
+                        <datalist id="fixedAgenciesDatalist"></datalist>
+                    </div>
+                </div>
+
+                <!-- 2. رقم القضيه -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="caseNumber" class="field-label">رقم القضيه</label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <input type="text" id="caseNumber" placeholder="أدخل رقم القضيه..." class="field-input" autocomplete="off">
+                    </div>
+                </div>
+
+                <!-- 3. التاريخ القضيه -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="caseDate" class="field-label">التاريخ القضيه</label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <input type="date" id="caseDate" class="field-input">
+                    </div>
+                </div>
+
+                <!-- 4. حالة البلاغ -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="reportStatus" class="field-label">حالة البلاغ</label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <select id="reportStatus" class="field-input cursor-pointer">
+                            <option value="" selected>-- اختر حالة البلاغ --</option>
+                            <option value="متابعة بالمركز">متابعة بالمركز</option>
+                            <option value="إشعار النيابة العامة">إشعار النيابة العامة</option>
+                            <option value="إحالة إلى النيابة العامة">إحالة إلى النيابة العامة</option>
+                            <option value="بلاغ غير مكتمل">بلاغ غير مكتمل</option>
+                            <option value="بلاغ مغلق">بلاغ مغلق</option>
+                            <option value="إحالة إلى الإمارة">إحالة إلى الإمارة</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 5. هل تفاصيل البلاغ صحيحه -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="detailsCorrect" class="field-label">هل تفاصيل البلاغ صحيحه</label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <select id="detailsCorrect" class="field-input cursor-pointer">
+                            <option value="" selected>-- اختر --</option>
+                            <option value="نعم">نعم</option>
+                            <option value="لا">لا</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 6. هل تم اضافة المعلم -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="landmarkAdded" class="field-label">هل تم اضافة المعلم</label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <select id="landmarkAdded" class="field-input cursor-pointer">
+                            <option value="" selected>-- اختر --</option>
+                            <option value="نعم">نعم</option>
+                            <option value="لا">لا</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 7. حالة الحادث -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="incidentStatus" class="field-label">حالة الحادث</label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <select id="incidentStatus" class="field-input cursor-pointer">
+                            <option value="" selected>-- اختر حالة الحادث --</option>
+                            <option value="معلوم">معلوم</option>
+                            <option value="مجهول">مجهول</option>
+                            <option value="معلوم وهارب">معلوم وهارب</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 8. ضابط القضيه -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="caseOfficer" class="field-label">ضابط القضيه</label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <input type="text" id="caseOfficer" list="fixedOfficersDatalist" placeholder="اختر أو اكتب اسم ضابط القضيه..." class="field-input" autocomplete="off">
+                        <datalist id="fixedOfficersDatalist"></datalist>
+                    </div>
+                </div>
+
+                <!-- 9. هل تصنيف القضيه صحيح -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="classificationCorrect" class="field-label">هل تصنيف القضيه صحيح</label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <select id="classificationCorrect" class="field-input cursor-pointer">
+                            <option value="" selected>-- اختر --</option>
+                            <option value="نعم">نعم</option>
+                            <option value="لا">لا</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 10. توضيح التصنيف الصحيح في حال كانت الاجابه لا -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="classificationClarification" class="field-label field-label-red">
+                            توضيح التصنيف الصحيح في حال كانت الاجابه لا
+                        </label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <textarea id="classificationClarification" rows="2" class="field-input resize-y text-right" placeholder="يتم تفعيله عند اختيار (لا)..." disabled></textarea>
+                    </div>
+                </div>
+
+                <!-- 11. الملاحظات المرصوده على الاجراءات والمرفقات -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="procedureNotes" class="field-label field-label-red">
+                            الملاحظات المرصوده على الاجراءات والمرفقات
+                        </label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <textarea id="procedureNotes" rows="3" class="field-input resize-y text-right" placeholder="أدخل الملاحظات المرصودة هنا..."></textarea>
+                    </div>
+                </div>
+
+                <!-- 12. هل تم التعديل -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                    <div class="md:col-span-5">
+                        <label for="isEdited" class="field-label">هل تم التعديل</label>
+                    </div>
+                    <div class="md:col-span-7">
+                        <select id="isEdited" class="field-input cursor-pointer">
+                            <option value="" selected>-- اختر --</option>
+                            <option value="نعم">نعم</option>
+                            <option value="لا">لا</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Submit & Cancel Controls -->
+                <div class="pt-5 no-print flex flex-wrap items-center justify-center gap-3">
+                    <button type="submit" id="saveRecordBtn" class="px-7 py-3 bg-slate-800 hover:bg-slate-900 text-white text-sm font-extrabold rounded-lg shadow-md transition flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span id="saveRecordBtnText">حفظ في قاعدة البيانات</span>
+                    </button>
+                    <button type="button" id="cancelEditBtn" class="hidden px-6 py-3 bg-rose-700 hover:bg-rose-800 text-white text-sm font-extrabold rounded-lg shadow-md transition flex items-center gap-2">
+                        <i class="fa-solid fa-xmark"></i>
+                        <span>إلغاء التعديل</span>
+                    </button>
+                </div>
+
+            </form>
+        </section>
+
+        <!-- Saved Records Table Section -->
+        <section class="form-shell bg-white mt-8 p-4 sm:p-6 rounded-xl shadow-xl border border-gray-300 no-print space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-database text-slate-700"></i>
+                        <span>السجلات المحفوظة (<span id="savedRecordsCount" class="text-blue-700">0</span>)</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">إدارة وتعديل وحذف وتصدير السجلات المخزنة محلياً في المتصفح</p>
+                </div>
+
+                <div class="w-full md:w-72">
+                    <label for="searchRecordsInput" class="sr-only">بحث في السجلات</label>
+                    <input type="text" id="searchRecordsInput" placeholder="بحث بالجهة أو رقم القضية أو الضابط..." class="field-input text-right text-sm min-h-[40px] py-2">
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs sm:text-sm text-right border-collapse border border-slate-200">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-800 font-extrabold">
+                            <th class="border border-slate-200 p-2.5">#</th>
+                            <th class="border border-slate-200 p-2.5">اسم الجهه</th>
+                            <th class="border border-slate-200 p-2.5">رقم القضيه</th>
+                            <th class="border border-slate-200 p-2.5">التاريخ القضيه</th>
+                            <th class="border border-slate-200 p-2.5">حالة البلاغ</th>
+                            <th class="border border-slate-200 p-2.5">حالة الحادث</th>
+                            <th class="border border-slate-200 p-2.5">ضابط القضيه</th>
+                            <th class="border border-slate-200 p-2.5 text-center">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsTableBody">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Dedicated PDF Export Table Container -->
+        <div id="pdfExportContainer"></div>
+    </main>
+
+    <!-- Client-side Application Script -->
+    <script>
+        (function () {
+            'use strict';
+
+            // LocalStorage keys for fixed lists and saved records
+            const STORAGE_KEYS = {
+                AGENCIES: 'audit_monitoring_fixed_agencies_v1',
+                OFFICERS: 'audit_monitoring_fixed_officers_v1',
+                RECORDS: 'audit_monitoring_records_v1'
+            };
+
+            // Default fixed lists remain empty until added by the user
+            const DEFAULT_AGENCIES = [];
+            const DEFAULT_OFFICERS = [];
+
+            let fixedAgencies = [];
+            let fixedOfficers = [];
+            let savedRecords = [];
+            let activeEditId = null;
+            let pendingDeleteId = null;
+
+            // Safely parse arrays from localStorage
+            function readStorageArray(key, fallback) {
+                try {
+                    const raw = localStorage.getItem(key);
+                    if (!raw) return fallback.slice();
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) ? parsed : fallback.slice();
+                } catch (err) {
+                    return fallback.slice();
+                }
+            }
+
+            // Safely serialize arrays to localStorage
+            function writeStorageArray(key, value) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(value));
+                    return true;
+                } catch (err) {
+                    showNotification('تعذر حفظ البيانات في التخزين المحلي للمتصفح.', 'error');
+                    return false;
+                }
+            }
+
+            // Escape strings for safe HTML output
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            // Show status banner messages and optional delete confirmation button
+            function showNotification(message, type = 'info', includeDeleteConfirm = false) {
+                const banner = document.getElementById('statusBanner');
+                const content = document.getElementById('statusBannerContent');
+                const msgEl = document.getElementById('statusBannerMessage');
+                const actionsEl = document.getElementById('statusBannerActions');
+
+                msgEl.textContent = message;
+
+                let palette = 'bg-sky-100 text-sky-950 border border-sky-300';
+                if (type === 'success') {
+                    palette = 'bg-emerald-100 text-emerald-950 border border-emerald-300';
+                } else if (type === 'warning') {
+                    palette = 'bg-amber-100 text-amber-950 border border-amber-300';
+                } else if (type === 'error') {
+                    palette = 'bg-rose-100 text-rose-950 border border-rose-300';
+                }
+
+                content.className = `rounded-lg p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow ${palette}`;
+                actionsEl.innerHTML = '';
+
+                if (includeDeleteConfirm) {
+                    const confirmBtn = document.createElement('button');
+                    confirmBtn.type = 'button';
+                    confirmBtn.id = 'confirmDeleteBtn';
+                    confirmBtn.className = 'px-3 py-1 rounded bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold transition';
+                    confirmBtn.textContent = 'تأكيد الحذف';
+                    confirmBtn.addEventListener('click', executeDeleteRecord);
+                    actionsEl.appendChild(confirmBtn);
+                }
+
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.id = 'closeBannerBtn';
+                closeBtn.className = 'px-2.5 py-1 rounded bg-white/80 hover:bg-white text-slate-900 font-extrabold transition';
+                closeBtn.textContent = '✕';
+                closeBtn.addEventListener('click', hideNotification);
+                actionsEl.appendChild(closeBtn);
+
+                banner.classList.remove('hidden');
+            }
+
+            function hideNotification() {
+                pendingDeleteId = null;
+                document.getElementById('statusBanner').classList.add('hidden');
+            }
+
+            // Enable classification clarification only when classification answer is "لا"
+            function syncClassificationClarification() {
+                const selectEl = document.getElementById('classificationCorrect');
+                const clarificationEl = document.getElementById('classificationClarification');
+
+                if (selectEl.value === 'لا') {
+                    clarificationEl.disabled = false;
+                } else {
+                    clarificationEl.value = '';
+                    clarificationEl.disabled = true;
+                }
+            }
+
+            // Update datalists from fixed agencies and officers
+            function renderDatalists() {
+                const agenciesDatalist = document.getElementById('fixedAgenciesDatalist');
+                const officersDatalist = document.getElementById('fixedOfficersDatalist');
+
+                agenciesDatalist.innerHTML = fixedAgencies
+                    .map(agency => `<option value="${escapeHtml(agency)}"></option>`)
+                    .join('');
+
+                officersDatalist.innerHTML = fixedOfficers
+                    .map(officer => `<option value="${escapeHtml(officer)}"></option>`)
+                    .join('');
+            }
+
+            // Render chips in the Fixed Lists Manager modal
+            function renderFixedListsModalChips() {
+                const agenciesContainer = document.getElementById('fixedAgenciesContainer');
+                const officersContainer = document.getElementById('fixedOfficersContainer');
+
+                if (fixedAgencies.length === 0) {
+                    agenciesContainer.innerHTML = '<span class="text-xs text-slate-400">لا توجد جهات ثابتة مضافة حالياً.</span>';
+                } else {
+                    agenciesContainer.innerHTML = fixedAgencies
+                        .map((agency, idx) => `
+                            <span class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-md">
+                                <span>${escapeHtml(agency)}</span>
+                                <button type="button" data-agency-index="${idx}" class="delete-agency-btn text-rose-600 hover:text-rose-800 font-extrabold" title="حذف الجهة">✕</button>
+                            </span>
+                        `)
+                        .join('');
+                }
+
+                if (fixedOfficers.length === 0
