@@ -610,6 +610,38 @@
                         </div>
                     </div>
 
+                    <!-- بيانات مدخل البيانات التلقائية -->
+                    <div class="mt-6 pt-5 border-t border-slate-800 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-black text-cyan-300 flex items-center gap-2">
+                                <i class="fa-solid fa-user-check"></i>
+                                <span>بيانات مدخل البيانات (تلقائي)</span>
+                            </h3>
+                            <span class="text-xs font-bold text-slate-400 bg-slate-900 border border-slate-700 px-3 py-1 rounded-full">
+                                يتم التقاطها تلقائياً من الجلسة النشطة
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
+                            <div>
+                                <label for="autoEntryNameInput" class="block text-xs font-bold text-slate-400 mb-1">اسم مدخل البيانات</label>
+                                <input type="text" id="autoEntryNameInput" readonly class="field-control text-xs min-h-[40px] py-2 bg-slate-950 text-cyan-300 cursor-default">
+                            </div>
+                            <div>
+                                <label for="autoEntryUsernameInput" class="block text-xs font-bold text-slate-400 mb-1">اسم المستخدم (enteredByUsername)</label>
+                                <input type="text" id="autoEntryUsernameInput" readonly class="field-control text-xs min-h-[40px] py-2 bg-slate-950 text-slate-200 cursor-default" dir="ltr">
+                            </div>
+                            <div>
+                                <label for="autoEntryRoleInput" class="block text-xs font-bold text-slate-400 mb-1">الصلاحية (enteredByRole)</label>
+                                <input type="text" id="autoEntryRoleInput" readonly class="field-control text-xs min-h-[40px] py-2 bg-slate-950 text-emerald-300 cursor-default">
+                            </div>
+                            <div>
+                                <label for="autoEntryTimestampInput" class="block text-xs font-bold text-slate-400 mb-1">وقت الإدخال / الرصد (entryTimestamp)</label>
+                                <input type="text" id="autoEntryTimestampInput" readonly class="field-control text-xs min-h-[40px] py-2 bg-slate-950 text-amber-300 cursor-default">
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Form Action Buttons -->
                     <div class="pt-6 no-print flex flex-wrap items-center justify-center gap-3">
                         <button type="submit" id="saveRecordBtn" class="btn-cyan px-8 py-3 text-sm font-black flex items-center gap-2 cursor-pointer">
@@ -665,6 +697,7 @@
                                 <th class="border border-slate-800 p-2.5">توضيح التصنيف</th>
                                 <th class="border border-slate-800 p-2.5">الملاحظات المرصوده</th>
                                 <th class="border border-slate-800 p-2.5">تم التعديل</th>
+                                <th class="border border-slate-800 p-2.5">مدخل البيانات</th>
                                 <th class="border border-slate-800 p-2.5 no-print text-center">الإجراءات</th>
                             </tr>
                         </thead>
@@ -674,6 +707,9 @@
             </section>
         </main>
     </div>
+
+    <!-- حاوية تقرير PDF الاحترافي المخفية -->
+    <div id="pdfReportContainer" aria-hidden="true" style="position: fixed; left: -99999px; top: 0; width: 1400px; background: #ffffff; color: #0f172a; padding: 28px; font-family: 'Cairo', 'Tajawal', sans-serif;" dir="rtl"></div>
 
     <!-- Main Logic Script -->
     <script>
@@ -877,6 +913,56 @@
                         roleText.textContent = currentUser.role === 'admin' ? 'مدير نظام (admin)' : 'مستخدم (user)';
                     }
                 }
+                populateAutoDataEntryFields();
+            }
+
+            function formatTimestampArabic(isoStr) {
+                const dateObj = isoStr ? new Date(isoStr) : new Date();
+                if (Number.isNaN(dateObj.getTime())) {
+                    return new Date().toLocaleString('ar-SA');
+                }
+                return dateObj.toLocaleString('ar-SA', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            }
+
+            function buildAutoDataEntryMeta(existingRecord = null) {
+                const username = currentUser?.username || existingRecord?.enteredByUsername || existingRecord?.dataEntryUser || existingRecord?.createdBy || 'system';
+                const displayName = currentUser?.displayName || existingRecord?.enteredByName || existingRecord?.dataEntryName || username;
+                const role = currentUser?.role || existingRecord?.enteredByRole || existingRecord?.dataEntryRole || 'user';
+                const nowIso = new Date().toISOString();
+                const entryTimestamp = existingRecord && editingRecordId
+                    ? (existingRecord.entryTimestamp || existingRecord.recordedAt || existingRecord.savedAt || nowIso)
+                    : nowIso;
+
+                return {
+                    enteredByUsername: username,
+                    enteredByName: displayName,
+                    enteredByRole: role,
+                    entryTimestamp,
+                    dataEntryUser: username,
+                    dataEntryName: displayName,
+                    dataEntryRole: role,
+                    recordedAt: nowIso
+                };
+            }
+
+            function populateAutoDataEntryFields(existingRecord = null) {
+                const meta = buildAutoDataEntryMeta(existingRecord);
+                const nameEl = document.getElementById('autoEntryNameInput');
+                const userEl = document.getElementById('autoEntryUsernameInput');
+                const roleEl = document.getElementById('autoEntryRoleInput');
+                const timeEl = document.getElementById('autoEntryTimestampInput');
+
+                if (nameEl) nameEl.value = meta.enteredByName;
+                if (userEl) userEl.value = meta.enteredByUsername;
+                if (roleEl) roleEl.value = meta.enteredByRole === 'admin' ? 'مدير نظام (admin)' : 'مستخدم (user)';
+                if (timeEl) timeEl.value = formatTimestampArabic(meta.entryTimestamp);
             }
 
             function ensureDefaultAdminInUsers(list) {
@@ -1361,6 +1447,7 @@
                 setDefaultCaseDate(true);
                 clearAllFormValidationHighlights();
                 updateClassificationClarificationState();
+                populateAutoDataEntryFields(null);
 
                 const heading = document.getElementById('formModeHeading');
                 if (heading) {
@@ -1439,12 +1526,14 @@
                     ? editingRecordId
                     : ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase());
                 const existing = isUpdate ? records.find(r => r.id === editingRecordId) : null;
+                const entryMeta = buildAutoDataEntryMeta(existing);
 
                 const recordObj = {
                     id: recordId,
                     ...data,
-                    createdBy: existing?.createdBy || currentUser?.username || 'system',
-                    savedAt: existing?.savedAt || new Date().toISOString(),
+                    ...entryMeta,
+                    createdBy: existing?.createdBy || entryMeta.enteredByUsername,
+                    savedAt: existing?.savedAt || entryMeta.entryTimestamp,
                     updatedAt: new Date().toISOString()
                 };
 
@@ -1474,6 +1563,7 @@
 
                 editingRecordId = rec.id;
                 clearAllFormValidationHighlights();
+                populateAutoDataEntryFields(rec);
                 document.getElementById('entitySelect').value = rec.entityName || '';
                 document.getElementById('caseNumberInput').value = rec.caseNumber || '';
                 document.getElementById('caseDateInput').value = rec.caseDate || '';
@@ -1550,7 +1640,9 @@
                         rec.caseClassificationCorrect,
                         rec.classificationClarification,
                         rec.observedNotes,
-                        rec.edited
+                        rec.edited,
+                        rec.enteredByName || rec.dataEntryName,
+                        rec.enteredByUsername || rec.dataEntryUser
                     ].join(' ').toLowerCase();
                     return hay.includes(searchVal);
                 });
@@ -1567,7 +1659,7 @@
                 if (filtered.length === 0) {
                     tbody.innerHTML = `
                         <tr>
-                            <td colspan="14" class="border border-slate-800 p-6 text-center text-slate-500 font-bold bg-slate-900/50">
+                            <td colspan="15" class="border border-slate-800 p-6 text-center text-slate-500 font-bold bg-slate-900/50">
                                 لا توجد سجلات مرصودة حالياً.
                             </td>
                         </tr>
@@ -1575,7 +1667,12 @@
                     return;
                 }
 
-                tbody.innerHTML = filtered.map((rec, idx) => `
+                tbody.innerHTML = filtered.map((rec, idx) => {
+                    const entryDisplay = rec.enteredByName || rec.dataEntryName || rec.enteredByUsername || rec.dataEntryUser || rec.createdBy || '--';
+                    const entryUser = rec.enteredByUsername || rec.dataEntryUser || rec.createdBy || '';
+                    const entryTime = rec.entryTimestamp || rec.recordedAt || rec.savedAt || '';
+
+                    return `
                     <tr class="hover:bg-slate-800/60 text-slate-300 bg-slate-900/40">
                         <td class="border border-slate-800 p-2.5 font-bold text-slate-400">${idx + 1}</td>
                         <td class="border border-slate-800 p-2.5 font-bold text-cyan-300">${escapeHtml(rec.entityName)}</td>
@@ -1590,6 +1687,11 @@
                         <td class="border border-slate-800 p-2.5">${escapeHtml(rec.classificationClarification)}</td>
                         <td class="border border-slate-800 p-2.5">${escapeHtml(rec.observedNotes)}</td>
                         <td class="border border-slate-800 p-2.5">${escapeHtml(rec.edited)}</td>
+                        <td class="border border-slate-800 p-2.5">
+                            <div class="font-bold text-emerald-300">${escapeHtml(entryDisplay)}</div>
+                            ${entryUser ? `<div class="text-[11px] text-slate-400" dir="ltr">@${escapeHtml(entryUser)}</div>` : ''}
+                            ${entryTime ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(formatTimestampArabic(entryTime))}</div>` : ''}
+                        </td>
                         <td class="border border-slate-800 p-2 no-print text-center whitespace-nowrap">
                             <button type="button" data-edit-id="${escapeHtml(rec.id)}" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-xs font-bold ml-1 cursor-pointer">
                                 تعديل
@@ -1599,7 +1701,8 @@
                             </button>
                         </td>
                     </tr>
-                `).join('');
+                `;
+                }).join('');
             }
 
             function exportToExcel() {
@@ -1620,7 +1723,11 @@
                     'هل تصنيف القضيه صحيح': r.caseClassificationCorrect,
                     'توضيح التصنيف الصحيح في حال كانت الاجابه لا': r.classificationClarification,
                     'الملاحظات المرصوده على الاجراءات والمرفقات': r.observedNotes,
-                    'هل تم التعديل': r.edited
+                    'هل تم التعديل': r.edited,
+                    'اسم مدخل البيانات': r.enteredByName || r.dataEntryName || r.createdBy || '',
+                    'اسم المستخدم': r.enteredByUsername || r.dataEntryUser || r.createdBy || '',
+                    'صلاحية مدخل البيانات': r.enteredByRole || r.dataEntryRole || '',
+                    'وقت الإدخال': formatTimestampArabic(r.entryTimestamp || r.recordedAt || r.savedAt || '')
                 }));
                 const ws = XLSX.utils.json_to_sheet(rows);
                 const wb = XLSX.utils.book_new();
@@ -1629,22 +1736,167 @@
                 showBanner('تم تصدير ملف XLSX بنجاح.', 'success');
             }
 
+            function buildPdfReportHtml(targetRecords, pageNumber = 1, totalPages = 1) {
+                const issuedAt = formatTimestampArabic(new Date().toISOString());
+                const issuerName = currentUser?.displayName || currentUser?.username || 'مدير النظام';
+                const issuerUsername = currentUser?.username || 'admin';
+                const totalCount = records.length;
+                const matchingClassificationCount = records.filter(r => r.caseClassificationCorrect === 'نعم').length;
+                const editedRecordsCount = records.filter(r => r.edited === 'نعم').length;
+
+                const rowsHtml = targetRecords.length === 0
+                    ? `<tr><td colspan="14" style="padding: 18px; text-align: center; color: #64748b; font-weight: 700; border: 1px solid #cbd5e1;">لا توجد سجلات مرصودة لعرضها في التقرير.</td></tr>`
+                    : targetRecords.map((rec, idx) => {
+                        const globalIndex = records.indexOf(rec);
+                        const displaySeq = globalIndex >= 0 ? globalIndex + 1 : idx + 1;
+                        const entryName = rec.enteredByName || rec.dataEntryName || rec.createdBy || '--';
+                        const entryUser = rec.enteredByUsername || rec.dataEntryUser || '';
+                        const entryTime = rec.entryTimestamp || rec.recordedAt || rec.savedAt || '';
+
+                        return `
+                            <tr style="background: ${idx % 2 === 0 ? '#ffffff' : '#f8fafc'}; page-break-inside: avoid; break-inside: avoid;">
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; font-weight: 700; text-align: center;">${displaySeq}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; font-weight: 700; color: #0f172a;">${escapeHtml(rec.entityName)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; font-weight: 700;">${escapeHtml(rec.caseNumber)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; white-space: nowrap;">${escapeHtml(rec.caseDate)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px;">${escapeHtml(rec.reportStatus)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; text-align: center;">${escapeHtml(rec.reportDetailsCorrect)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; text-align: center;">${escapeHtml(rec.landmarkAdded)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px;">${escapeHtml(rec.incidentStatus)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px;">${escapeHtml(rec.caseOfficer)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; text-align: center;">${escapeHtml(rec.caseClassificationCorrect)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px;">${escapeHtml(rec.classificationClarification || '-')}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; max-width: 200px; word-break: break-word;">${escapeHtml(rec.observedNotes)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px; text-align: center;">${escapeHtml(rec.edited)}</td>
+                                <td style="border: 1px solid #cbd5e1; padding: 7px 6px;">
+                                    <div style="font-weight: 700; color: #0f172a;">${escapeHtml(entryName)}</div>
+                                    ${entryUser ? `<div style="font-size: 10px; color: #475569;" dir="ltr">@${escapeHtml(entryUser)}</div>` : ''}
+                                    ${entryTime ? `<div style="font-size: 10px; color: #64748b;">${escapeHtml(formatTimestampArabic(entryTime))}</div>` : ''}
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                return `
+                    <div style="border: 2px solid #0e7490; border-radius: 14px; padding: 20px; background: #ffffff;">
+                        <!-- الترويسة الرسمية للتقرير -->
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px;">
+                            <div>
+                                <div style="display: inline-block; background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;">
+                                    نظام رصد ومتابعة البيانات
+                                </div>
+                                <h1 style="margin: 0; font-size: 24px; font-weight: 900; color: #0f172a;">تقرير أستمارة رصد البيانات</h1>
+                                <p style="margin: 4px 0 0 0; font-size: 12px; color: #475569; font-weight: 600;">
+                                    أصدر التقرير بواسطة: <strong>${escapeHtml(issuerName)}</strong> (${escapeHtml(issuerUsername)}) | تاريخ ووقت الإصدار: <strong>${escapeHtml(issuedAt)}</strong>
+                                </p>
+                            </div>
+                            <div style="text-align: left; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px;">
+                                <div style="font-size: 11px; color: #64748b; font-weight: 700;">إجمالي السجلات المرصودة</div>
+                                <div style="font-size: 22px; font-weight: 900; color: #0e7490;">${totalCount}</div>
+                            </div>
+                        </div>
+
+                        <!-- البطاقات الإحصائية المختصرة -->
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px;">
+                            <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 14px;">
+                                <div style="font-size: 11px; color: #0369a1; font-weight: 700;">إجمالي السجلات</div>
+                                <div style="font-size: 18px; font-weight: 900; color: #0c4a6e;">${totalCount}</div>
+                            </div>
+                            <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 14px;">
+                                <div style="font-size: 11px; color: #047857; font-weight: 700;">السجلات المطابقة للتصنيف</div>
+                                <div style="font-size: 18px; font-weight: 900; color: #064e3b;">${matchingClassificationCount}</div>
+                            </div>
+                            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px;">
+                                <div style="font-size: 11px; color: #b45309; font-weight: 700;">السجلات المعدلة</div>
+                                <div style="font-size: 18px; font-weight: 900; color: #78350f;">${editedRecordsCount}</div>
+                            </div>
+                        </div>
+
+                        <!-- جدول البيانات المنسق -->
+                        <table style="width: 100%; border-collapse: collapse; font-size: 11px; color: #1e293b;">
+                            <thead>
+                                <tr style="background: #0f172a; color: #ffffff; font-weight: 800;">
+                                    <th style="border: 1px solid #334155; padding: 8px 6px; text-align: center;">#</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px;">اسم الجهه</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px;">رقم القضيه</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px;">التاريخ القضيه</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px;">حالة البلاغ</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px; text-align: center;">تفاصيل صحيحه</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px; text-align: center;">إضافة المعلم</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px;">حالة الحادث</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px;">ضابط القضيه</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px; text-align: center;">تصنيف صحيح</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px;">توضيح التصنيف</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px;">الملاحظات المرصوده</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px; text-align: center;">تم التعديل</th>
+                                    <th style="border: 1px solid #334155; padding: 8px 6px;">مدخل البيانات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rowsHtml}
+                            </tbody>
+                        </table>
+
+                        <!-- تذييل الصفحة -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #cbd5e1; margin-top: 16px; padding-top: 10px; font-size: 11px; color: #64748b; font-weight: 700;">
+                            <span>جميع الحقوق محفوظة © نظام أستمارة رصد البيانات</span>
+                            <span>صفحة ${pageNumber} من ${totalPages}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
             async function exportToPdf() {
                 try {
                     if (typeof html2canvas === 'undefined' || !window.jspdf || !window.jspdf.jsPDF) {
                         window.print();
                         return;
                     }
-                    const target = document.getElementById('recordsSection') || document.getElementById('appContainer');
-                    const canvas = await html2canvas(target, { backgroundColor: '#0b0f19', scale: 2 });
-                    const imgData = canvas.toDataURL('image/png');
+
+                    const reportContainer = document.getElementById('pdfReportContainer');
+                    if (!reportContainer) {
+                        window.print();
+                        return;
+                    }
+
+                    const rowsPerPage = 12;
+                    const sourceList = records.length > 0 ? records : [];
+                    const totalPages = Math.max(1, Math.ceil(sourceList.length / rowsPerPage));
                     const { jsPDF } = window.jspdf;
                     const pdf = new jsPDF('l', 'mm', 'a4');
-                    const pageWidth = pdf.internal.pageSize.getWidth();
-                    const pageHeight = (canvas.height * pageWidth) / canvas.width;
-                    pdf.addImage(imgData, 'PNG', 0, 0, pageWidth, Math.min(pageHeight, pdf.internal.pageSize.getHeight()));
-                    pdf.save('استمارة_رصد_البيانات.pdf');
-                    showBanner('تم تصدير ملف PDF بنجاح.', 'success');
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = pdf.internal.pageSize.getHeight();
+                    const margin = 6;
+
+                    for (let pageIndex = 0; pageIndex < totalPages; pageIndex++) {
+                        const start = pageIndex * rowsPerPage;
+                        const chunk = sourceList.slice(start, start + rowsPerPage);
+                        reportContainer.innerHTML = buildPdfReportHtml(chunk, pageIndex + 1, totalPages);
+
+                        const canvas = await html2canvas(reportContainer, {
+                            backgroundColor: '#ffffff',
+                            scale: 1.8,
+                            useCORS: true
+                        });
+
+                        const imgData = canvas.toDataURL('image/jpeg', 0.92);
+                        const usableWidth = pdfWidth - margin * 2;
+                        const usableHeight = pdfHeight - margin * 2;
+                        const ratio = Math.min(usableWidth / canvas.width, usableHeight / canvas.height);
+                        const renderWidth = canvas.width * ratio;
+                        const renderHeight = canvas.height * ratio;
+                        const offsetX = margin + (usableWidth - renderWidth) / 2;
+                        const offsetY = margin;
+
+                        if (pageIndex > 0) {
+                            pdf.addPage('a4', 'l');
+                        }
+                        pdf.addImage(imgData, 'JPEG', offsetX, offsetY, renderWidth, renderHeight);
+                    }
+
+                    reportContainer.innerHTML = '';
+                    pdf.save('تقرير_أستمارة_رصد_البيانات.pdf');
+                    showBanner('تم إنشاء وتصدير تقرير PDF بنجاح.', 'success');
                 } catch (_) {
                     window.print();
                 }
@@ -1970,6 +2222,7 @@
             setDefaultCaseDate(true);
             renderDropdowns();
             updateClassificationClarificationState();
+            populateAutoDataEntryFields(null);
             renderRecordsTable();
             renderUsersTable();
             renderFixedListsEditor();
