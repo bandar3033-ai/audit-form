@@ -112,7 +112,6 @@
             color-scheme: dark;
         }
 
-        /* أزرار شريط الأدوات بتصميم Pill حديث */
         .btn-pill {
             background-color: #111827;
             color: #f8fafc;
@@ -181,7 +180,7 @@
 </head>
 <body class="min-h-screen pb-14">
 
-    <!-- شاشة تسجيل الدخول (بدون إظهار بيانات الدخول على الصفحة) -->
+    <!-- شاشة تسجيل الدخول (بيانات الدخول مخفية عن الواجهة) -->
     <div id="loginOverlay" class="fixed inset-0 z-50 bg-[#090d16]/95 flex items-center justify-center p-4">
         <div class="bg-[#1e293b] w-full max-w-md rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 border border-[#334155]">
             <div class="text-center space-y-2">
@@ -603,50 +602,48 @@
         </main>
     </div>
 
-    <!-- سكربت التطبيق الأساسي -->
+    <!-- سكربت التطبيق الأساسي (يعمل بشكل مستقل ومضمون حتى لو تأخرت المكتبات الخارجية) -->
     <script>
         (function () {
             'use strict';
 
-            const AUTH_SESSION_KEY = 'dataMonitoringForm_sessionLoggedIn_v6';
-            const LOCAL_RECORDS_KEY = 'dataMonitoringForm_records_v6';
-            const LOCAL_LISTS_KEY = 'dataMonitoringForm_fixedLists_v6';
+            const AUTH_SESSION_KEY = 'dataMonitoringForm_sessionLoggedIn_v7';
+            const LOCAL_RECORDS_KEY = 'dataMonitoringForm_records_v7';
+            const LOCAL_LISTS_KEY = 'dataMonitoringForm_fixedLists_v7';
             const FIRESTORE_COLLECTION_NAME = 'monitoring_records';
 
             const VALID_USERNAME = 'admin';
-            const VALID_PASSWORD_PARTS = ['1409', '1409'];
+            const VALID_PASSWORD = ['1409', '1409'].join('');
 
+            // القائمة المعتمدة لـ (اسم الجهه)
             const DEFAULT_ENTITIES = [
-                'المدينة المنورة',
-                'خيبر',
-                'ثمود',
-                'العلا',
-                'ينبع',
-                'بدر',
-                'الحناكية',
-                'المهد',
-                'وادي الفرع'
+                'شرطة محافظة خيبر',
+                'مركز شرطة الثمد',
+                'مخفر شرطة الصلصله',
+                'مخفر شرطة العشاش',
+                'مخفر شرطة اللحن',
+                'مخفر شرطة المطاوي'
             ];
 
             const DEFAULT_REPORT_STATUSES = [
-                'جديد',
+                'مفتوح',
                 'تحت المعالجة',
                 'مكتمل',
                 'مغلق'
             ];
 
             const DEFAULT_INCIDENT_STATUSES = [
-                'قائم',
+                'قيد التحقيق',
                 'تحت المتابعة',
                 'معالج',
-                'منتهي'
+                'محفوظ'
             ];
 
             const SAMPLE_PREVIEW_RECORDS = [
                 {
-                    id: 'SAMPLE-4001',
-                    entityName: 'خيبر',
-                    caseNumber: 'CASE-2026-4001',
+                    id: 'SAMPLE-5001',
+                    entityName: 'شرطة محافظة خيبر',
+                    caseNumber: 'CASE-2026-5001',
                     caseDate: '2026-12-01',
                     reportStatus: 'تحت المعالجة',
                     reportDetailsCorrect: 'نعم',
@@ -660,9 +657,9 @@
                     savedAt: '2026-12-01T08:00:00.000Z'
                 },
                 {
-                    id: 'SAMPLE-4002',
-                    entityName: 'ثمود',
-                    caseNumber: 'CASE-2026-4002',
+                    id: 'SAMPLE-5002',
+                    entityName: 'مركز شرطة الثمد',
+                    caseNumber: 'CASE-2026-5002',
                     caseDate: '2026-12-01',
                     reportStatus: 'مكتمل',
                     reportDetailsCorrect: 'نعم',
@@ -677,31 +674,15 @@
                 }
             ];
 
-            const FIREBASE_CONFIG = {
-                apiKey: 'AIzaSyABSo9xSWwA0NrJMfvmhgeuQEcvd3Xa0VA',
-                authDomain: 'data-app-f8456.firebaseapp.com',
-                projectId: 'data-app-f8456',
-                storageBucket: 'data-app-f8456.firebasestorage.app',
-                messagingSenderId: '858478746261',
-                appId: '1:858478746261:web:c7462e2e1c55c1ad2f599c',
-                measurementId: 'G-XDMLZL8RF8'
-            };
-
+            let records = [];
             let customEntities = [];
             let customReportStatuses = [];
             let customIncidentStatuses = [];
-            let savedRecords = [];
-            let hasReceivedCloudSnapshot = false;
-            let activeEditId = null;
-            let pendingDeleteId = null;
-            let cloudBridge = null;
+            let editingRecordId = null;
+            let isCloudConnected = false;
 
-            function getExpectedPassword() {
-                return VALID_PASSWORD_PARTS.join('');
-            }
-
-            function escapeHtml(value) {
-                return String(value ?? '')
+            function escapeHtml(str) {
+                return String(str ?? '')
                     .replace(/&/g, '&amp;')
                     .replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;')
@@ -709,26 +690,13 @@
                     .replace(/'/g, '&#39;');
             }
 
-            function updateCloudBadge(state, labelText) {
-                const badge = document.getElementById('cloudStatusBadge');
-                const dot = document.getElementById('cloudStatusDot');
-                const text = document.getElementById('cloudStatusText');
-                if (!badge || !dot || !text) return;
-
-                text.textContent = labelText;
-                if (state === 'online') {
-                    badge.className = 'inline-flex items-center gap-2 bg-[#111827] border border-[#dc2626]/70 text-white text-xs sm:text-sm font-extrabold px-4 py-1.5 rounded-full shadow';
-                    dot.className = 'w-2.5 h-2.5 rounded-full bg-[#ef4444] animate-pulse';
-                } else if (state === 'offline') {
-                    badge.className = 'inline-flex items-center gap-2 bg-[#111827] border border-[#334155] text-slate-300 text-xs sm:text-sm font-extrabold px-4 py-1.5 rounded-full shadow';
-                    dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
-                } else {
-                    badge.className = 'inline-flex items-center gap-2 bg-[#111827] border border-[#334155] text-slate-200 text-xs sm:text-sm font-extrabold px-4 py-1.5 rounded-full shadow';
-                    dot.className = 'w-2.5 h-2.5 rounded-full bg-[#dc2626] animate-pulse';
-                }
+            function normalizeText(val) {
+                return String(val ?? '')
+                    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+                    .trim();
             }
 
-            function showNotification(message, type = 'info', includeDeleteConfirm = false) {
+            function showBanner(message, type = 'info', actionButton = null) {
                 const banner = document.getElementById('statusBanner');
                 const content = document.getElementById('statusBannerContent');
                 const msgEl = document.getElementById('statusBannerMessage');
@@ -736,94 +704,159 @@
                 if (!banner || !content || !msgEl || !actionsEl) return;
 
                 msgEl.textContent = message;
+                content.className = 'rounded-2xl p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow-lg border';
 
-                let palette = 'bg-[#1e293b] text-slate-100 border border-[#334155]';
                 if (type === 'success') {
-                    palette = 'bg-[#111827] text-white border border-emerald-500/60';
-                } else if (type === 'warning') {
-                    palette = 'bg-[#1e293b] text-amber-200 border border-amber-500/60';
+                    content.classList.add('bg-emerald-950/90', 'text-emerald-200', 'border-emerald-700');
                 } else if (type === 'error') {
-                    palette = 'bg-[#1f141c] text-red-200 border border-[#dc2626]';
+                    content.classList.add('bg-red-950/90', 'text-red-200', 'border-red-700');
+                } else if (type === 'warning') {
+                    content.classList.add('bg-amber-950/90', 'text-amber-200', 'border-amber-700');
+                } else {
+                    content.classList.add('bg-[#1e293b]', 'text-slate-100', 'border-[#334155]');
                 }
 
-                content.className = `rounded-2xl p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow-lg ${palette}`;
-                actionsEl.innerHTML = '';
+                Array.from(actionsEl.querySelectorAll('.dynamic-banner-btn')).forEach(btn => btn.remove());
 
-                if (includeDeleteConfirm) {
-                    const confirmBtn = document.createElement('button');
-                    confirmBtn.type = 'button';
-                    confirmBtn.className = 'px-3.5 py-1 rounded-full bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-extrabold transition cursor-pointer';
-                    confirmBtn.textContent = 'تأكيد الحذف';
-                    confirmBtn.addEventListener('click', executeDeleteRecord);
-                    actionsEl.appendChild(confirmBtn);
+                if (actionButton && actionButton.label && typeof actionButton.onClick === 'function') {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'dynamic-banner-btn px-3 py-1 rounded-full bg-[#dc2626] hover:bg-[#b91c1c] text-white font-extrabold text-xs cursor-pointer';
+                    btn.textContent = actionButton.label;
+                    btn.addEventListener('click', actionButton.onClick);
+                    actionsEl.insertBefore(btn, actionsEl.firstChild);
                 }
-
-                const closeBtn = document.createElement('button');
-                closeBtn.type = 'button';
-                closeBtn.className = 'px-2.5 py-1 rounded-full bg-[#111827] hover:bg-[#1e293b] border border-[#334155] text-white font-extrabold transition cursor-pointer';
-                closeBtn.textContent = '✕';
-                closeBtn.addEventListener('click', hideNotification);
-                actionsEl.appendChild(closeBtn);
 
                 banner.classList.remove('hidden');
             }
 
-            function hideNotification() {
-                pendingDeleteId = null;
+            function hideBanner() {
                 const banner = document.getElementById('statusBanner');
                 if (banner) banner.classList.add('hidden');
             }
 
-            // التخزين المحلي الاحتياطي
-            function loadLocalLists() {
-                try {
-                    const raw = localStorage.getItem(LOCAL_LISTS_KEY);
-                    if (!raw) return;
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed.entities)) customEntities = parsed.entities;
-                    if (Array.isArray(parsed.reportStatuses)) customReportStatuses = parsed.reportStatuses;
-                    if (Array.isArray(parsed.incidentStatuses)) customIncidentStatuses = parsed.incidentStatuses;
-                } catch (err) {
-                    console.warn('تعذر قراءة القوائم محلياً:', err);
+            function updateCloudStatusBadge(connected, labelText) {
+                isCloudConnected = Boolean(connected);
+                const dot = document.getElementById('cloudStatusDot');
+                const textEl = document.getElementById('cloudStatusText');
+                if (dot) {
+                    dot.className = connected
+                        ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse'
+                        : 'w-2.5 h-2.5 rounded-full bg-[#ef4444]';
+                }
+                if (textEl) {
+                    textEl.textContent = labelText || (connected ? 'متصل بالسحاب (مزامنة فورية)' : 'وضع التخزين المحلي');
                 }
             }
 
-            function saveLocalLists() {
+            // إدارة جلسة الدخول بشكل آمن ومضمون
+            function setSessionLoggedIn(value) {
                 try {
-                    localStorage.setItem(LOCAL_LISTS_KEY, JSON.stringify({
-                        entities: customEntities,
-                        reportStatuses: customReportStatuses,
-                        incidentStatuses: customIncidentStatuses
-                    }));
-                } catch (err) {
-                    console.warn('تعذر حفظ القوائم محلياً:', err);
+                    sessionStorage.setItem(AUTH_SESSION_KEY, value ? 'true' : 'false');
+                } catch (_) {}
+                try {
+                    localStorage.setItem(AUTH_SESSION_KEY, value ? 'true' : 'false');
+                } catch (_) {}
+            }
+
+            function getSessionLoggedIn() {
+                try {
+                    if (sessionStorage.getItem(AUTH_SESSION_KEY) === 'true') return true;
+                } catch (_) {}
+                try {
+                    if (localStorage.getItem(AUTH_SESSION_KEY) === 'true') return true;
+                } catch (_) {}
+                return false;
+            }
+
+            function showAppScreen() {
+                const overlay = document.getElementById('loginOverlay');
+                const app = document.getElementById('appContainer');
+                if (overlay) overlay.classList.add('hidden');
+                if (app) app.classList.remove('hidden');
+                renderDropdowns();
+                renderRecordsTable();
+            }
+
+            function showLoginScreen() {
+                const overlay = document.getElementById('loginOverlay');
+                const app = document.getElementById('appContainer');
+                const userInput = document.getElementById('loginUsername');
+                const passInput = document.getElementById('loginPassword');
+                const errorBox = document.getElementById('loginError');
+                if (app) app.classList.add('hidden');
+                if (overlay) overlay.classList.remove('hidden');
+                if (userInput) userInput.value = '';
+                if (passInput) passInput.value = '';
+                if (errorBox) errorBox.classList.add('hidden');
+            }
+
+            function attemptLogin(event) {
+                if (event && typeof event.preventDefault === 'function') {
+                    event.preventDefault();
+                }
+
+                const userEl = document.getElementById('loginUsername');
+                const passEl = document.getElementById('loginPassword');
+                const errorBox = document.getElementById('loginError');
+
+                const enteredUser = normalizeText(userEl ? userEl.value : '').toLowerCase();
+                const enteredPass = normalizeText(passEl ? passEl.value : '');
+
+                if (enteredUser === VALID_USERNAME && enteredPass === VALID_PASSWORD) {
+                    if (errorBox) errorBox.classList.add('hidden');
+                    setSessionLoggedIn(true);
+                    showAppScreen();
+                    showBanner('تم تسجيل الدخول بنجاح.', 'success');
+                } else {
+                    if (errorBox) {
+                        errorBox.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+                        errorBox.classList.remove('hidden');
+                    }
+                    if (passEl) {
+                        passEl.focus();
+                        passEl.select();
+                    }
                 }
             }
 
+            // حفظ وتحميل البيانات المحلية
             function loadLocalRecords() {
                 try {
                     const raw = localStorage.getItem(LOCAL_RECORDS_KEY);
-                    if (raw !== null) {
-                        const parsed = JSON.parse(raw);
-                        savedRecords = Array.isArray(parsed) ? parsed : [];
-                        return;
-                    }
-                } catch (err) {
-                    savedRecords = [];
-                }
-
-                if (!hasReceivedCloudSnapshot && savedRecords.length === 0) {
-                    savedRecords = SAMPLE_PREVIEW_RECORDS.map(item => ({ ...item }));
-                    saveLocalRecords();
+                    if (!raw) return [];
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (_) {
+                    return [];
                 }
             }
 
             function saveLocalRecords() {
                 try {
-                    localStorage.setItem(LOCAL_RECORDS_KEY, JSON.stringify(savedRecords));
-                } catch (err) {
-                    console.warn('تعذر حفظ السجلات محلياً:', err);
-                }
+                    localStorage.setItem(LOCAL_RECORDS_KEY, JSON.stringify(records));
+                } catch (_) {}
+            }
+
+            function loadLocalLists() {
+                try {
+                    const raw = localStorage.getItem(LOCAL_LISTS_KEY);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.customEntities)) customEntities = parsed.customEntities;
+                    if (Array.isArray(parsed.customReportStatuses)) customReportStatuses = parsed.customReportStatuses;
+                    if (Array.isArray(parsed.customIncidentStatuses)) customIncidentStatuses = parsed.customIncidentStatuses;
+                } catch (_) {}
+            }
+
+            function saveLocalLists() {
+                try {
+                    localStorage.setItem(LOCAL_LISTS_KEY, JSON.stringify({
+                        customEntities,
+                        customReportStatuses,
+                        customIncidentStatuses
+                    }));
+                } catch (_) {}
             }
 
             function getMergedEntities() {
@@ -871,185 +904,202 @@
 
                 const incidentStatusSelect = document.getElementById('incidentStatusSelect');
                 if (incidentStatusSelect) {
-                    const prevIncident = incidentStatusSelect.value;
+                    const prevInc = incidentStatusSelect.value;
                     const items = getMergedIncidentStatuses();
                     incidentStatusSelect.innerHTML =
                         '<option value="">-- اختر حالة الحادث --</option>' +
-                        items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
-                    if (items.includes(prevIncident)) incidentStatusSelect.value = prevIncident;
+                        items.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+                    if (items.includes(prevInc)) incidentStatusSelect.value = prevInc;
                 }
-            }
-
-            function renderChips(containerId, mergedItems, customArray, attrName, btnClass) {
-                const container = document.getElementById(containerId);
-                if (!container) return;
-                container.innerHTML = mergedItems
-                    .map(item => {
-                        const idx = customArray.indexOf(item);
-                        const delBtn = idx !== -1
-                            ? `<button type="button" data-${attrName}-idx="${idx}" class="${btnClass} text-red-300 hover:text-white font-black cursor-pointer">✕</button>`
-                            : '';
-                        return `<span class="inline-flex items-center gap-1.5 bg-[#111827] border border-[#334155] text-slate-100 px-3 py-1 rounded-full text-xs font-bold">${escapeHtml(item)} ${delBtn}</span>`;
-                    })
-                    .join('');
             }
 
             function renderFixedListsModalChips() {
-                renderChips('fixedEntitiesContainer', getMergedEntities(), customEntities, 'ent', 'del-ent-btn');
-                renderChips('fixedReportStatusesContainer', getMergedReportStatuses(), customReportStatuses, 'rst', 'del-rst-btn');
-                renderChips('fixedIncidentStatusesContainer', getMergedIncidentStatuses(), customIncidentStatuses, 'ist', 'del-ist-btn');
+                const entBox = document.getElementById('fixedEntitiesContainer');
+                if (entBox) {
+                    const allEnts = getMergedEntities();
+                    entBox.innerHTML = allEnts.map(item => {
+                        const isCustom = customEntities.includes(item);
+                        return `
+                            <span class="inline-flex items-center gap-1.5 bg-[#111827] border border-[#334155] text-slate-100 text-xs font-bold px-3 py-1.5 rounded-full">
+                                <span>${escapeHtml(item)}</span>
+                                ${isCustom ? `<button type="button" data-remove-entity="${escapeHtml(item)}" class="text-[#f87171] hover:text-white font-black cursor-pointer" title="حذف">✕</button>` : ''}
+                            </span>
+                        `;
+                    }).join('');
+                }
 
-                document.querySelectorAll('.del-ent-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        customEntities.splice(Number(btn.getAttribute('data-ent-idx')), 1);
-                        persistFixedLists();
-                    });
-                });
+                const repBox = document.getElementById('fixedReportStatusesContainer');
+                if (repBox) {
+                    const allRep = getMergedReportStatuses();
+                    repBox.innerHTML = allRep.map(item => {
+                        const isCustom = customReportStatuses.includes(item);
+                        return `
+                            <span class="inline-flex items-center gap-1.5 bg-[#111827] border border-[#334155] text-slate-100 text-xs font-bold px-3 py-1.5 rounded-full">
+                                <span>${escapeHtml(item)}</span>
+                                ${isCustom ? `<button type="button" data-remove-report="${escapeHtml(item)}" class="text-[#f87171] hover:text-white font-black cursor-pointer" title="حذف">✕</button>` : ''}
+                            </span>
+                        `;
+                    }).join('');
+                }
 
-                document.querySelectorAll('.del-rst-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        customReportStatuses.splice(Number(btn.getAttribute('data-rst-idx')), 1);
-                        persistFixedLists();
-                    });
-                });
-
-                document.querySelectorAll('.del-ist-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        customIncidentStatuses.splice(Number(btn.getAttribute('data-ist-idx')), 1);
-                        persistFixedLists();
-                    });
-                });
-            }
-
-            async function persistFixedLists() {
-                saveLocalLists();
-                renderDropdowns();
-                renderFixedListsModalChips();
-
-                if (cloudBridge && typeof cloudBridge.saveLists === 'function') {
-                    try {
-                        await cloudBridge.saveLists({
-                            entities: customEntities,
-                            reportStatuses: customReportStatuses,
-                            incidentStatuses: customIncidentStatuses
-                        });
-                    } catch (err) {
-                        console.warn('تعذر مزامنة القوائم الثابتة سحابياً:', err);
-                    }
+                const incBox = document.getElementById('fixedIncidentStatusesContainer');
+                if (incBox) {
+                    const allInc = getMergedIncidentStatuses();
+                    incBox.innerHTML = allInc.map(item => {
+                        const isCustom = customIncidentStatuses.includes(item);
+                        return `
+                            <span class="inline-flex items-center gap-1.5 bg-[#111827] border border-[#334155] text-slate-100 text-xs font-bold px-3 py-1.5 rounded-full">
+                                <span>${escapeHtml(item)}</span>
+                                ${isCustom ? `<button type="button" data-remove-incident="${escapeHtml(item)}" class="text-[#f87171] hover:text-white font-black cursor-pointer" title="حذف">✕</button>` : ''}
+                            </span>
+                        `;
+                    }).join('');
                 }
             }
 
-            // الحقل رقم 10: "توضيح التصنيف الصحيح في حال كانت الاجابه لا" مفعّل ومطلوب فقط عند اختيار "لا" في حقل 9
-            function syncClassificationClarificationState(clearWhenNotNo = true) {
-                const selectEl = document.getElementById('caseClassificationCorrectSelect');
-                const clarificationEl = document.getElementById('classificationClarificationInput');
-                if (!selectEl || !clarificationEl) return;
+            // تفعيل أو تعطيل حقل توضيح التصنيف الصحيح بناءً على (هل تصنيف القضيه صحيح = لا)
+            function updateClassificationClarificationState() {
+                const classSelect = document.getElementById('caseClassificationCorrectSelect');
+                const clarInput = document.getElementById('classificationClarificationInput');
+                if (!classSelect || !clarInput) return;
 
-                const isNo = String(selectEl.value || '').trim() === 'لا';
-                if (isNo) {
-                    clarificationEl.disabled = false;
-                    clarificationEl.required = true;
-                    clarificationEl.placeholder = 'مطلوب: أدخل توضيح التصنيف الصحيح...';
+                if (classSelect.value === 'لا') {
+                    clarInput.disabled = false;
                 } else {
-                    clarificationEl.disabled = true;
-                    clarificationEl.required = false;
-                    clarificationEl.placeholder = 'يتم تفعيله وطلبه عند اختيار (لا) فقط...';
-                    if (clearWhenNotNo) {
-                        clarificationEl.value = '';
-                    }
+                    clarInput.disabled = true;
+                    clarInput.value = '';
                 }
             }
 
-            function resetFormFields(notify = false) {
+            function resetForm() {
                 const form = document.getElementById('monitoringForm');
                 if (form) form.reset();
-                activeEditId = null;
+                editingRecordId = null;
+                updateClassificationClarificationState();
 
-                document.getElementById('formModeHeading').innerHTML =
-                    '<span class="w-2.5 h-6 rounded-full bg-[#dc2626] inline-block"></span><span>إدخال سجل جديد</span>';
-                document.getElementById('editModeBadge').classList.add('hidden');
-                document.getElementById('saveRecordBtnText').textContent = 'حفظ السجل';
-                document.getElementById('cancelEditBtn').classList.add('hidden');
+                const heading = document.getElementById('formModeHeading');
+                const badge = document.getElementById('editModeBadge');
+                const saveText = document.getElementById('saveRecordBtnText');
+                const cancelBtn = document.getElementById('cancelEditBtn');
 
-                syncClassificationClarificationState(true);
-                renderRecordsTable();
-
-                if (notify) {
-                    showNotification('تم تفريغ حقول النموذج.', 'success');
+                if (heading) {
+                    heading.innerHTML = '<span class="w-2.5 h-6 rounded-full bg-[#dc2626] inline-block"></span><span>إدخال سجل جديد</span>';
                 }
+                if (badge) badge.classList.add('hidden');
+                if (saveText) saveText.textContent = 'حفظ السجل';
+                if (cancelBtn) cancelBtn.classList.add('hidden');
             }
 
-            function collectFormValues() {
-                const caseClassificationCorrect = document.getElementById('caseClassificationCorrectSelect').value;
+            function collectFormData() {
+                const entityName = document.getElementById('entitySelect')?.value.trim() || '';
+                const caseNumber = document.getElementById('caseNumberInput')?.value.trim() || '';
+                const caseDate = document.getElementById('caseDateInput')?.value.trim() || '';
+                const reportStatus = document.getElementById('reportStatusSelect')?.value.trim() || '';
+                const reportDetailsCorrect = document.getElementById('reportDetailsCorrectSelect')?.value.trim() || '';
+                const landmarkAdded = document.getElementById('landmarkAddedSelect')?.value.trim() || '';
+                const incidentStatus = document.getElementById('incidentStatusSelect')?.value.trim() || '';
+                const caseOfficer = document.getElementById('caseOfficerInput')?.value.trim() || '';
+                const caseClassificationCorrect = document.getElementById('caseClassificationCorrectSelect')?.value.trim() || '';
                 const classificationClarification = caseClassificationCorrect === 'لا'
-                    ? document.getElementById('classificationClarificationInput').value.trim()
+                    ? (document.getElementById('classificationClarificationInput')?.value.trim() || '')
                     : '';
+                const observedNotes = document.getElementById('observedNotesInput')?.value.trim() || '';
+                const edited = document.getElementById('editedSelect')?.value.trim() || '';
 
                 return {
-                    entityName: document.getElementById('entitySelect').value,
-                    caseNumber: document.getElementById('caseNumberInput').value.trim(),
-                    caseDate: document.getElementById('caseDateInput').value,
-                    reportStatus: document.getElementById('reportStatusSelect').value,
-                    reportDetailsCorrect: document.getElementById('reportDetailsCorrectSelect').value,
-                    landmarkAdded: document.getElementById('landmarkAddedSelect').value,
-                    incidentStatus: document.getElementById('incidentStatusSelect').value,
-                    caseOfficer: document.getElementById('caseOfficerInput').value.trim(),
+                    entityName,
+                    caseNumber,
+                    caseDate,
+                    reportStatus,
+                    reportDetailsCorrect,
+                    landmarkAdded,
+                    incidentStatus,
+                    caseOfficer,
                     caseClassificationCorrect,
                     classificationClarification,
-                    observedNotes: document.getElementById('observedNotesInput').value.trim(),
-                    edited: document.getElementById('editedSelect').value,
-                    savedAt: new Date().toISOString()
+                    observedNotes,
+                    edited
                 };
+            }
+
+            async function syncRecordToCloud(recordObj, isUpdate) {
+                if (typeof window.__cloudSaveRecord === 'function') {
+                    try {
+                        await window.__cloudSaveRecord(recordObj, isUpdate);
+                        return true;
+                    } catch (_) {
+                        return false;
+                    }
+                }
+                return false;
+            }
+
+            async function deleteRecordFromCloud(recordId) {
+                if (typeof window.__cloudDeleteRecord === 'function') {
+                    try {
+                        await window.__cloudDeleteRecord(recordId);
+                        return true;
+                    } catch (_) {
+                        return false;
+                    }
+                }
+                return false;
             }
 
             async function handleFormSubmit(event) {
                 event.preventDefault();
-                const data = collectFormValues();
+                const data = collectFormData();
 
+                if (!data.entityName) {
+                    showBanner('يرجى اختيار (اسم الجهه).', 'warning');
+                    return;
+                }
+                if (!data.caseNumber) {
+                    showBanner('يرجى إدخال (رقم القضيه).', 'warning');
+                    return;
+                }
                 if (data.caseClassificationCorrect === 'لا' && !data.classificationClarification) {
-                    document.getElementById('classificationClarificationInput').focus();
-                    showNotification('يرجى إدخال (توضيح التصنيف الصحيح في حال كانت الاجابه لا) لأن الإجابة (لا).', 'warning');
+                    showBanner('يرجى إدخال (توضيح التصنيف الصحيح في حال كانت الاجابه لا).', 'warning');
+                    document.getElementById('classificationClarificationInput')?.focus();
                     return;
                 }
 
-                if (!data.entityName && !data.caseNumber && !data.caseOfficer) {
-                    showNotification('يرجى إدخال بيانات القضية الأساسية قبل الحفظ.', 'warning');
-                    return;
-                }
+                const isUpdate = Boolean(editingRecordId);
+                const recordId = isUpdate
+                    ? editingRecordId
+                    : ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase());
 
-                const recordId = activeEditId || ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
-                const fullRecord = { id: recordId, ...data };
+                const existing = isUpdate ? records.find(r => r.id === editingRecordId) : null;
+                const recordObj = {
+                    id: recordId,
+                    ...data,
+                    savedAt: existing?.savedAt || new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
 
-                const existingIdx = savedRecords.findIndex(r => r.id === recordId);
-                if (existingIdx !== -1) {
-                    savedRecords[existingIdx] = fullRecord;
+                if (isUpdate) {
+                    records = records.map(r => (r.id === recordId ? recordObj : r));
                 } else {
-                    savedRecords.unshift(fullRecord);
+                    records = [recordObj, ...records];
                 }
 
                 saveLocalRecords();
-                resetFormFields(false);
+                renderRecordsTable();
+                resetForm();
 
-                if (cloudBridge && typeof cloudBridge.upsertRecord === 'function') {
-                    try {
-                        await cloudBridge.upsertRecord(recordId, data);
-                        showNotification('تم حفظ السجل ومزامنته سحابياً بنجاح.', 'success');
-                        return;
-                    } catch (err) {
-                        console.warn('تعذر المزامنة السحابية الفورية، تم الحفظ محلياً:', err);
-                        showNotification('تم حفظ السجل محلياً (سيتم التزامن عند توفر الاتصال).', 'warning');
-                        return;
-                    }
+                const synced = await syncRecordToCloud(recordObj, isUpdate);
+                if (synced) {
+                    showBanner(isUpdate ? 'تم تحديث السجل ومزامنته سحابياً.' : 'تم حفظ السجل ومزامنته سحابياً.', 'success');
+                } else {
+                    showBanner(isUpdate ? 'تم تحديث السجل محلياً (سيتمت المزامنة عند توفر السحاب).' : 'تم حفظ السجل محلياً (سيتمت المزامنة عند توفر السحاب).', 'warning');
                 }
-
-                showNotification('تم حفظ السجل محلياً بنجاح.', 'success');
             }
 
             function startEditRecord(recordId) {
-                const rec = savedRecords.find(item => item.id === recordId);
+                const rec = records.find(r => r.id === recordId);
                 if (!rec) return;
 
-                activeEditId = rec.id;
+                editingRecordId = rec.id;
                 document.getElementById('entitySelect').value = rec.entityName || '';
                 document.getElementById('caseNumberInput').value = rec.caseNumber || '';
                 document.getElementById('caseDateInput').value = rec.caseDate || '';
@@ -1059,369 +1109,215 @@
                 document.getElementById('incidentStatusSelect').value = rec.incidentStatus || '';
                 document.getElementById('caseOfficerInput').value = rec.caseOfficer || '';
                 document.getElementById('caseClassificationCorrectSelect').value = rec.caseClassificationCorrect || '';
-                document.getElementById('classificationClarificationInput').value = rec.classificationClarification || '';
+                updateClassificationClarificationState();
+                document.getElementById('classificationClarificationInput').value =
+                    rec.caseClassificationCorrect === 'لا' ? (rec.classificationClarification || '') : '';
                 document.getElementById('observedNotesInput').value = rec.observedNotes || '';
                 document.getElementById('editedSelect').value = rec.edited || '';
 
                 document.getElementById('formModeHeading').innerHTML =
-                    '<span class="w-2.5 h-6 rounded-full bg-[#dc2626] inline-block"></span><span>تعديل سجل محفوظ</span>';
-                document.getElementById('editModeBadge').classList.remove('hidden');
-                document.getElementById('saveRecordBtnText').textContent = 'حفظ التعديلات';
-                document.getElementById('cancelEditBtn').classList.remove('hidden');
+                    `<span class="w-2.5 h-6 rounded-full bg-[#dc2626] inline-block"></span><span>تعديل السجل (${escapeHtml(rec.caseNumber || rec.id)})</span>`;
+                document.getElementById('editModeBadge')?.classList.remove('hidden');
+                document.getElementById('saveRecordBtnText').textContent = 'تحديث السجل';
+                document.getElementById('cancelEditBtn')?.classList.remove('hidden');
 
-                syncClassificationClarificationState(rec.caseClassificationCorrect !== 'لا');
-                renderRecordsTable();
-                showNotification('تم تحميل السجل في النموذج للتعديل.', 'info');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
 
-            function promptDeleteRecord(recordId) {
-                const rec = savedRecords.find(item => item.id === recordId);
-                if (!rec) return;
-                pendingDeleteId = recordId;
-                const label = rec.caseNumber || rec.entityName || 'السجل المحدد';
-                showNotification(`هل تريد حذف (${label}) نهائياً؟`, 'error', true);
+            async function handleDeleteRecord(recordId) {
+                records = records.filter(r => r.id !== recordId);
+                if (editingRecordId === recordId) {
+                    resetForm();
+                }
+                saveLocalRecords();
+                renderRecordsTable();
+                await deleteRecordFromCloud(recordId);
+                showBanner('تم حذف السجل.', 'info');
             }
 
-            async function executeDeleteRecord() {
-                if (!pendingDeleteId) return;
-                const targetId = pendingDeleteId;
-                pendingDeleteId = null;
+            function getFilteredRecords() {
+                const searchVal = (document.getElementById('searchRecordsInput')?.value || '').trim().toLowerCase();
+                const entityFilter = (document.getElementById('filterEntitySelect')?.value || '').trim();
 
-                savedRecords = savedRecords.filter(item => item.id !== targetId);
-                saveLocalRecords();
-
-                if (activeEditId === targetId) {
-                    resetFormFields(false);
-                } else {
-                    renderRecordsTable();
-                }
-
-                if (cloudBridge && typeof cloudBridge.deleteRecord === 'function') {
-                    try {
-                        await cloudBridge.deleteRecord(targetId);
-                        showNotification('تم حذف السجل محلياً ومن السحاب بنجاح.', 'success');
-                        return;
-                    } catch (err) {
-                        console.warn('تعذر حذف السجل من السحاب:', err);
-                    }
-                }
-
-                showNotification('تم حذف السجل بنجاح.', 'success');
+                return records.filter(rec => {
+                    if (entityFilter && rec.entityName !== entityFilter) return false;
+                    if (!searchVal) return true;
+                    const hay = [
+                        rec.entityName,
+                        rec.caseNumber,
+                        rec.caseDate,
+                        rec.reportStatus,
+                        rec.incidentStatus,
+                        rec.caseOfficer,
+                        rec.classificationClarification,
+                        rec.observedNotes
+                    ].join(' ').toLowerCase();
+                    return hay.includes(searchVal);
+                });
             }
 
             function renderRecordsTable() {
                 const tbody = document.getElementById('recordsTableBody');
                 const countEl = document.getElementById('savedRecordsCount');
-                const query = (document.getElementById('searchRecordsInput')?.value || '').trim().toLowerCase();
-                const entityFilter = document.getElementById('filterEntitySelect')?.value || '';
-
-                if (countEl) countEl.textContent = String(savedRecords.length);
                 if (!tbody) return;
 
-                const filtered = savedRecords.filter(rec => {
-                    if (entityFilter && rec.entityName !== entityFilter) return false;
-                    if (!query) return true;
-                    return (
-                        (rec.entityName || '').toLowerCase().includes(query) ||
-                        (rec.caseNumber || '').toLowerCase().includes(query) ||
-                        (rec.caseDate || '').toLowerCase().includes(query) ||
-                        (rec.reportStatus || '').toLowerCase().includes(query) ||
-                        (rec.reportDetailsCorrect || '').toLowerCase().includes(query) ||
-                        (rec.landmarkAdded || '').toLowerCase().includes(query) ||
-                        (rec.incidentStatus || '').toLowerCase().includes(query) ||
-                        (rec.caseOfficer || '').toLowerCase().includes(query) ||
-                        (rec.caseClassificationCorrect || '').toLowerCase().includes(query) ||
-                        (rec.classificationClarification || '').toLowerCase().includes(query) ||
-                        (rec.observedNotes || '').toLowerCase().includes(query) ||
-                        (rec.edited || '').toLowerCase().includes(query)
-                    );
-                });
+                const isUsingSamples = records.length === 0;
+                const displayList = isUsingSamples ? SAMPLE_PREVIEW_RECORDS : getFilteredRecords();
 
-                if (filtered.length === 0) {
+                if (countEl) {
+                    countEl.textContent = String(records.length);
+                }
+
+                if (displayList.length === 0) {
                     tbody.innerHTML = `
                         <tr>
-                            <td colspan="10" class="p-6 text-center text-slate-400 font-bold">
-                                لا توجد سجلات مطابقة لمعايير البحث الحالية.
+                            <td colspan="10" class="border border-[#334155] p-6 text-center text-slate-400 font-bold">
+                                لا توجد سجلات مطابقة لمعايير البحث أو التصفية.
                             </td>
                         </tr>
                     `;
                     return;
                 }
 
-                tbody.innerHTML = filtered
-                    .map((rec, idx) => {
-                        const highlight = activeEditId === rec.id ? 'bg-[#dc2626]/15' : 'hover:bg-[#111827]/80';
-                        return `
-                            <tr class="${highlight}">
-                                <td class="border border-[#334155] p-2.5 font-extrabold text-[#fca5a5]">${idx + 1}</td>
-                                <td class="border border-[#334155] p-2.5 font-bold text-white">${escapeHtml(rec.entityName || '-')}</td>
-                                <td class="border border-[#334155] p-2.5 font-bold">${escapeHtml(rec.caseNumber || '-')}</td>
-                                <td class="border border-[#334155] p-2.5">${escapeHtml(rec.caseDate || '-')}</td>
-                                <td class="border border-[#334155] p-2.5">${escapeHtml(rec.reportStatus || '-')}</td>
-                                <td class="border border-[#334155] p-2.5">${escapeHtml(rec.incidentStatus || '-')}</td>
-                                <td class="border border-[#334155] p-2.5">${escapeHtml(rec.caseOfficer || '-')}</td>
-                                <td class="border border-[#334155] p-2.5">${escapeHtml(rec.caseClassificationCorrect || '-')}</td>
-                                <td class="border border-[#334155] p-2.5 font-bold">${escapeHtml(rec.edited || '-')}</td>
-                                <td class="border border-[#334155] p-2.5 no-print text-center whitespace-nowrap">
-                                    <button type="button" data-edit-id="${escapeHtml(rec.id)}" class="edit-row-btn bg-[#1e293b] hover:bg-[#334155] border border-[#475569] text-white text-xs font-bold px-3 py-1 rounded-full transition ml-1 cursor-pointer">
-                                        تعديل
-                                    </button>
-                                    <button type="button" data-delete-id="${escapeHtml(rec.id)}" class="delete-row-btn bg-[#dc2626]/20 hover:bg-[#dc2626] border border-[#dc2626] text-[#fca5a5] hover:text-white text-xs font-bold px-3 py-1 rounded-full transition cursor-pointer">
-                                        حذف
-                                    </button>
-                                </td>
-                            </tr>
+                tbody.innerHTML = displayList.map((rec, idx) => {
+                    const actionsCell = isUsingSamples
+                        ? `<td class="border border-[#334155] p-2 no-print text-center text-xs text-slate-400 font-bold">نموذج توضيحي</td>`
+                        : `
+                            <td class="border border-[#334155] p-2 no-print text-center whitespace-nowrap">
+                                <button type="button" data-edit-id="${escapeHtml(rec.id)}" class="px-2.5 py-1 rounded-full bg-[#111827] hover:bg-[#273549] border border-[#334155] text-slate-100 text-xs font-bold ml-1 cursor-pointer">
+                                    تعديل
+                                </button>
+                                <button type="button" data-delete-id="${escapeHtml(rec.id)}" class="px-2.5 py-1 rounded-full bg-[#7f1d1d]/50 hover:bg-[#dc2626] border border-[#dc2626] text-red-200 hover:text-white text-xs font-bold cursor-pointer">
+                                    حذف
+                                </button>
+                            </td>
                         `;
-                    })
-                    .join('');
 
-                tbody.querySelectorAll('.edit-row-btn').forEach(btn => {
-                    btn.addEventListener('click', () => startEditRecord(btn.getAttribute('data-edit-id')));
-                });
-
-                tbody.querySelectorAll('.delete-row-btn').forEach(btn => {
-                    btn.addEventListener('click', () => promptDeleteRecord(btn.getAttribute('data-delete-id')));
-                });
+                    return `
+                        <tr class="${isUsingSamples ? 'bg-[#111827]/50 text-slate-300' : 'hover:bg-[#111827]/70 text-slate-100'}">
+                            <td class="border border-[#334155] p-2.5 font-bold">${idx + 1}</td>
+                            <td class="border border-[#334155] p-2.5 font-bold">${escapeHtml(rec.entityName)}</td>
+                            <td class="border border-[#334155] p-2.5 font-bold">${escapeHtml(rec.caseNumber)}</td>
+                            <td class="border border-[#334155] p-2.5">${escapeHtml(rec.caseDate)}</td>
+                            <td class="border border-[#334155] p-2.5">${escapeHtml(rec.reportStatus)}</td>
+                            <td class="border border-[#334155] p-2.5">${escapeHtml(rec.incidentStatus)}</td>
+                            <td class="border border-[#334155] p-2.5">${escapeHtml(rec.caseOfficer)}</td>
+                            <td class="border border-[#334155] p-2.5">${escapeHtml(rec.caseClassificationCorrect)}</td>
+                            <td class="border border-[#334155] p-2.5">${escapeHtml(rec.edited)}</td>
+                            ${actionsCell}
+                        </tr>
+                    `;
+                }).join('');
             }
 
-            // تصدير XLSX عبر SheetJS
-            function exportRecordsAsExcel() {
-                if (!Array.isArray(savedRecords) || savedRecords.length === 0) {
-                    showNotification('لا توجد سجلات لتصديرها إلى XLSX.', 'warning');
+            // التصدير والاستيراد
+            function exportToExcel() {
+                if (typeof XLSX === 'undefined') {
+                    showBanner('مكتبة تصدير XLSX غير متاحة حالياً.', 'error');
                     return;
                 }
+                const source = records.length > 0 ? records : SAMPLE_PREVIEW_RECORDS;
+                const rows = source.map((r, i) => ({
+                    '#': i + 1,
+                    'اسم الجهه': r.entityName,
+                    'رقم القضيه': r.caseNumber,
+                    'التاريخ القضيه': r.caseDate,
+                    'حالة البلاغ': r.reportStatus,
+                    'هل تفاصيل البلاغ صحيحه': r.reportDetailsCorrect,
+                    'هل تم اضافة المعلم': r.landmarkAdded,
+                    'حالة الحادث': r.incidentStatus,
+                    'ضابط القضيه': r.caseOfficer,
+                    'هل تصنيف القضيه صحيح': r.caseClassificationCorrect,
+                    'توضيح التصنيف الصحيح في حال كانت الاجابه لا': r.classificationClarification,
+                    'الملاحظات المرصوده على الاجراءات والمرفقات': r.observedNotes,
+                    'هل تم التعديل': r.edited
+                }));
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'سجلات الرصد');
+                XLSX.writeFile(wb, 'استمارة_رصد_البيانات.xlsx');
+                showBanner('تم تصدير ملف XLSX بنجاح.', 'success');
+            }
 
-                const headers = [
-                    '#',
-                    'اسم الجهه',
-                    'رقم القضيه',
-                    'التاريخ القضيه',
-                    'حالة البلاغ',
-                    'هل تفاصيل البلاغ صحيحه',
-                    'هل تم اضافة المعلم',
-                    'حالة الحادث',
-                    'ضابط القضيه',
-                    'هل تصنيف القضيه صحيح',
-                    'توضيح التصنيف الصحيح في حال كانت الاجابه لا',
-                    'الملاحظات المرصوده على الاجراءات والمرفقات',
-                    'هل تم التعديل'
-                ];
-
-                const rows = savedRecords.map((rec, idx) => [
-                    String(idx + 1),
-                    String(rec.entityName || ''),
-                    String(rec.caseNumber || ''),
-                    String(rec.caseDate || ''),
-                    String(rec.reportStatus || ''),
-                    String(rec.reportDetailsCorrect || ''),
-                    String(rec.landmarkAdded || ''),
-                    String(rec.incidentStatus || ''),
-                    String(rec.caseOfficer || ''),
-                    String(rec.caseClassificationCorrect || ''),
-                    String(rec.classificationClarification || ''),
-                    String(rec.observedNotes || ''),
-                    String(rec.edited || '')
-                ]);
-
-                const dateStamp = new Date().toISOString().slice(0, 10);
-
+            async function exportToPdf() {
                 try {
-                    if (typeof window.XLSX !== 'undefined') {
-                        const wb = window.XLSX.utils.book_new();
-                        wb.Workbook = { Views: [{ RTL: true }] };
-                        const ws = window.XLSX.utils.aoa_to_sheet([headers, ...rows]);
-                        ws['!cols'] = headers.map(h => ({ wch: Math.max(h.length + 6, 16) }));
-                        window.XLSX.utils.book_append_sheet(wb, ws, 'رصد البيانات');
-                        const wbArray = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-                        const blob = new Blob([wbArray], {
-                            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-                        });
-                        const url = URL.createObjectURL(blob);
-                        const link = document.createElement('a');
-                        link.href = url;
-                        link.download = `استمارة_رصد_البيانات_${dateStamp}.xlsx`;
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                        setTimeout(() => URL.revokeObjectURL(url), 1000);
-                        showNotification('تم تصدير ملف XLSX بنجاح.', 'success');
+                    if (typeof html2canvas === 'undefined' || !window.jspdf || !window.jspdf.jsPDF) {
+                        window.print();
                         return;
                     }
-                } catch (err) {
-                    console.warn('تعذر تصدير XLSX عبر SheetJS:', err);
-                }
-
-                showNotification('تعذر إنشاء ملف XLSX، يمكنك استخدام طباعة الصفحة.', 'warning');
-            }
-
-            // تصدير PDF عبر html2canvas + jsPDF
-            async function exportRecordsAsPdf() {
-                if (!Array.isArray(savedRecords) || savedRecords.length === 0) {
-                    showNotification('لا توجد سجلات لتصديرها إلى PDF.', 'warning');
-                    return;
-                }
-
-                if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
-                    window.print();
-                    return;
-                }
-
-                showNotification('جاري توليد ملف PDF...', 'info');
-
-                const tempDiv = document.createElement('div');
-                tempDiv.dir = 'rtl';
-                tempDiv.style.cssText =
-                    'position:fixed;left:-9999px;top:0;width:820px;background:#ffffff;color:#111827;padding:24px;font-family:"Cairo",sans-serif;box-sizing:border-box;';
-
-                tempDiv.innerHTML = `
-                    <div style="border-bottom:3px solid #dc2626;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
-                        <div>
-                            <h2 style="margin:0;font-size:20px;font-weight:900;color:#0f172a;">تقرير أستمارة رصد البيانات</h2>
-                            <p style="margin:4px 0 0;font-size:12px;color:#475569;font-weight:700;">إجمالي السجلات: ${savedRecords.length}</p>
-                        </div>
-                        <div style="font-size:11px;color:#64748b;font-weight:700;">${new Date().toLocaleDateString('ar-SA')}</div>
-                    </div>
-                    ${savedRecords.map((rec, idx) => `
-                        <div style="border:1px solid #cbd5e1;border-right:4px solid #dc2626;border-radius:10px;padding:12px;margin-bottom:12px;background:#f8fafc;">
-                            <div style="font-weight:800;font-size:13px;background:#e2e8f0;color:#0f172a;padding:6px 10px;border-radius:6px;margin-bottom:8px;">
-                                #${idx + 1} — اسم الجهه: ${escapeHtml(rec.entityName || '-')} | رقم القضيه: ${escapeHtml(rec.caseNumber || '-')} | التاريخ القضيه: ${escapeHtml(rec.caseDate || '-')}
-                            </div>
-                            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:12px;line-height:1.6;">
-                                <div><strong>حالة البلاغ:</strong> ${escapeHtml(rec.reportStatus || '-')}</div>
-                                <div><strong>هل تفاصيل البلاغ صحيحه:</strong> ${escapeHtml(rec.reportDetailsCorrect || '-')}</div>
-                                <div><strong>هل تم اضافة المعلم:</strong> ${escapeHtml(rec.landmarkAdded || '-')}</div>
-                                <div><strong>حالة الحادث:</strong> ${escapeHtml(rec.incidentStatus || '-')}</div>
-                                <div><strong>ضابط القضيه:</strong> ${escapeHtml(rec.caseOfficer || '-')}</div>
-                                <div><strong>هل تصنيف القضيه صحيح:</strong> ${escapeHtml(rec.caseClassificationCorrect || '-')}</div>
-                                <div><strong>هل تم التعديل:</strong> ${escapeHtml(rec.edited || '-')}</div>
-                            </div>
-                            ${rec.classificationClarification ? `<div style="margin-top:6px;font-size:12px;color:#991b1b;"><strong>توضيح التصنيف الصحيح في حال كانت الاجابه لا:</strong> ${escapeHtml(rec.classificationClarification)}</div>` : ''}
-                            ${rec.observedNotes ? `<div style="margin-top:6px;font-size:12px;color:#1e293b;"><strong>الملاحظات المرصوده على الاجراءات والمرفقات:</strong> ${escapeHtml(rec.observedNotes)}</div>` : ''}
-                        </div>
-                    `).join('')}
-                `;
-
-                document.body.appendChild(tempDiv);
-
-                try {
-                    const canvas = await window.html2canvas(tempDiv, {
-                        scale: 2,
-                        useCORS: true,
-                        backgroundColor: '#ffffff'
-                    });
+                    const target = document.getElementById('recordsSection') || document.getElementById('appContainer');
+                    const canvas = await html2canvas(target, { backgroundColor: '#0f172a', scale: 2 });
                     const imgData = canvas.toDataURL('image/png');
-                    const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('p', 'mm', 'a4');
                     const pageWidth = pdf.internal.pageSize.getWidth();
-                    const pageHeight = pdf.internal.pageSize.getHeight();
-                    const margin = 10;
-                    const usableWidth = pageWidth - margin * 2;
-                    const imgHeight = (canvas.height * usableWidth) / canvas.width;
-
-                    let heightLeft = imgHeight;
-                    let position = margin;
-
-                    pdf.addImage(imgData, 'PNG', margin, position, usableWidth, imgHeight);
-                    heightLeft -= (pageHeight - margin * 2);
-
-                    while (heightLeft > 0) {
-                        position = margin - (imgHeight - heightLeft);
-                        pdf.addPage();
-                        pdf.addImage(imgData, 'PNG', margin, position, usableWidth, imgHeight);
-                        heightLeft -= (pageHeight - margin * 2);
-                    }
-
-                    pdf.save(`تقرير_رصد_البيانات_${new Date().toISOString().slice(0, 10)}.pdf`);
-                    showNotification('تم تصدير ملف PDF بنجاح.', 'success');
-                } catch (err) {
-                    console.error('خطأ أثناء تصدير PDF:', err);
-                    showNotification('تعذر تصدير PDF، يمكنك استخدام زر الطباعة.', 'error');
-                } finally {
-                    if (tempDiv.parentNode) tempDiv.parentNode.removeChild(tempDiv);
+                    const pageHeight = (canvas.height * pageWidth) / canvas.width;
+                    pdf.addImage(imgData, 'PNG', 0, 0, pageWidth, Math.min(pageHeight, pdf.internal.pageSize.getHeight()));
+                    pdf.save('استمارة_رصد_البيانات.pdf');
+                    showBanner('تم تصدير ملف PDF بنجاح.', 'success');
+                } catch (_) {
+                    window.print();
                 }
             }
 
-            // تصدير واستيراد JSON
-            function exportRecordsAsJson() {
-                if (!Array.isArray(savedRecords) || savedRecords.length === 0) {
-                    showNotification('لا توجد سجلات لتصديرها بصيغة JSON.', 'warning');
-                    return;
-                }
-
+            function exportToJson() {
                 const payload = {
                     exportedAt: new Date().toISOString(),
-                    totalRecords: savedRecords.length,
-                    records: savedRecords
+                    fixedLists: {
+                        customEntities,
+                        customReportStatuses,
+                        customIncidentStatuses
+                    },
+                    records
                 };
-
                 const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = `سجلات_رصد_البيانات_${new Date().toISOString().slice(0, 10)}.json`;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                showNotification('تم تصدير البيانات بصيغة JSON بنجاح.', 'success');
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'استمارة_رصد_البيانات.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                showBanner('تم تصدير ملف JSON بنجاح.', 'success');
             }
 
-            async function handleImportJsonFile(event) {
-                const file = event.target.files && event.target.files[0];
+            function handleImportJsonFile(event) {
+                const file = event.target.files?.[0];
                 if (!file) return;
 
                 const reader = new FileReader();
-                reader.onload = async () => {
+                reader.onload = async function (e) {
                     try {
-                        const parsed = JSON.parse(String(reader.result || ''));
-                        const importedItems = Array.isArray(parsed)
+                        const parsed = JSON.parse(String(e.target?.result || '{}'));
+                        const importedRecords = Array.isArray(parsed)
                             ? parsed
-                            : (Array.isArray(parsed.records) ? parsed.records : null);
+                            : (Array.isArray(parsed.records) ? parsed.records : []);
 
-                        if (!importedItems) {
-                            showNotification('ملف JSON غير صالح.', 'error');
-                            return;
+                        if (parsed.fixedLists && typeof parsed.fixedLists === 'object') {
+                            if (Array.isArray(parsed.fixedLists.customEntities)) customEntities = parsed.fixedLists.customEntities;
+                            if (Array.isArray(parsed.fixedLists.customReportStatuses)) customReportStatuses = parsed.fixedLists.customReportStatuses;
+                            if (Array.isArray(parsed.fixedLists.customIncidentStatuses)) customIncidentStatuses = parsed.fixedLists.customIncidentStatuses;
+                            saveLocalLists();
+                            renderDropdowns();
                         }
 
-                        const mapById = new Map(savedRecords.map(item => [item.id, item]));
-                        for (const item of importedItems) {
-                            if (!item || typeof item !== 'object') continue;
-                            const id = String(item.id || ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)));
-                            const caseClassificationCorrect = String(item.caseClassificationCorrect || '');
-                            const normalized = {
-                                id,
-                                entityName: String(item.entityName || ''),
-                                caseNumber: String(item.caseNumber || ''),
-                                caseDate: String(item.caseDate || ''),
-                                reportStatus: String(item.reportStatus || ''),
-                                reportDetailsCorrect: String(item.reportDetailsCorrect || ''),
-                                landmarkAdded: String(item.landmarkAdded || ''),
-                                incidentStatus: String(item.incidentStatus || ''),
-                                caseOfficer: String(item.caseOfficer || ''),
-                                caseClassificationCorrect,
-                                classificationClarification: caseClassificationCorrect === 'لا' ? String(item.classificationClarification || '') : '',
-                                observedNotes: String(item.observedNotes || ''),
-                                edited: String(item.edited || ''),
-                                savedAt: String(item.savedAt || new Date().toISOString())
-                            };
-                            mapById.set(id, normalized);
-
-                            if (cloudBridge && typeof cloudBridge.upsertRecord === 'function') {
-                                try {
-                                    const { id: _id, ...docData } = normalized;
-                                    await cloudBridge.upsertRecord(id, docData);
-                                } catch (err) {
-                                    console.warn('تعذر مزامنة السجل المستورد سحابياً:', err);
-                                }
+                        if (importedRecords.length > 0) {
+                            const mapById = new Map(records.map(r => [r.id, r]));
+                            importedRecords.forEach(item => {
+                                const id = item.id || ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase());
+                                mapById.set(id, { ...item, id });
+                            });
+                            records = Array.from(mapById.values());
+                            saveLocalRecords();
+                            renderRecordsTable();
+                            for (const rec of records) {
+                                await syncRecordToCloud(rec, true);
                             }
+                            showBanner(`تم استيراد ${importedRecords.length} سجل بنجاح.`, 'success');
+                        } else {
+                            showBanner('لم يتم العثور على سجلات صالحة في الملف.', 'warning');
                         }
-
-                        savedRecords = Array.from(mapById.values());
-                        saveLocalRecords();
-                        renderRecordsTable();
-                        showNotification(`تم استيراد ${importedItems.length} سجل بنجاح.`, 'success');
-                    } catch (err) {
-                        showNotification('تعذر قراءة ملف JSON.', 'error');
+                    } catch (_) {
+                        showBanner('تعذر قراءة ملف JSON المحدد.', 'error');
                     } finally {
                         event.target.value = '';
                     }
@@ -1429,253 +1325,263 @@
                 reader.readAsText(file);
             }
 
-            // الدخول والخروج
-            function applyAuthenticatedView(isLoggedIn) {
-                const loginOverlay = document.getElementById('loginOverlay');
-                const appContainer = document.getElementById('appContainer');
-                if (isLoggedIn) {
-                    if (loginOverlay) loginOverlay.classList.add('hidden');
-                    if (appContainer) appContainer.classList.remove('hidden');
-                } else {
-                    if (appContainer) appContainer.classList.add('hidden');
-                    if (loginOverlay) loginOverlay.classList.remove('hidden');
-                }
-            }
-
-            function handleLoginSubmit(event) {
-                event.preventDefault();
-                const usernameEl = document.getElementById('loginUsername');
-                const passwordEl = document.getElementById('loginPassword');
-                const errorEl = document.getElementById('loginError');
-
-                const username = String(usernameEl ? usernameEl.value : '').trim();
-                const password = String(passwordEl ? passwordEl.value : '').trim();
-
-                if (username === VALID_USERNAME && password === getExpectedPassword()) {
-                    if (errorEl) errorEl.classList.add('hidden');
-                    try {
-                        localStorage.setItem(AUTH_SESSION_KEY, 'true');
-                    } catch (err) {
-                        console.warn('تعذر حفظ الجلسة:', err);
-                    }
-                    applyAuthenticatedView(true);
+            // دوال الربط مع Firestore عند توفرها
+            window.__onCloudRecordsUpdated = function (cloudRecords) {
+                if (!Array.isArray(cloudRecords)) return;
+                if (cloudRecords.length > 0) {
+                    records = cloudRecords;
+                    saveLocalRecords();
                     renderRecordsTable();
-                } else {
-                    if (errorEl) errorEl.classList.remove('hidden');
+                } else if (records.length === 0) {
+                    renderRecordsTable();
                 }
-            }
-
-            function handleLogout() {
-                try {
-                    localStorage.removeItem(AUTH_SESSION_KEY);
-                } catch (err) {
-                    console.warn('تعذر مسح الجلسة:', err);
-                }
-                const passwordEl = document.getElementById('loginPassword');
-                if (passwordEl) passwordEl.value = '';
-                applyAuthenticatedView(false);
-            }
-
-            // خطافات المزامنة السحابية مع Firestore
-            window.__registerFirestoreBridge = function (bridge) {
-                cloudBridge = bridge;
-                updateCloudBadge('online', 'متصل بالسحاب (مزامنة فورية)');
-            };
-
-            window.__onCloudRecordsUpdated = function (remoteRecords) {
-                hasReceivedCloudSnapshot = true;
-                if (!Array.isArray(remoteRecords)) return;
-                savedRecords = remoteRecords.sort((a, b) => new Date(b.savedAt || 0) - new Date(a.savedAt || 0));
-                saveLocalRecords();
-                renderRecordsTable();
+                updateCloudStatusBadge(true, 'متصل بالسحاب (مزامنة فورية)');
             };
 
             window.__onCloudListsUpdated = function (remoteLists) {
                 if (!remoteLists || typeof remoteLists !== 'object') return;
-                if (Array.isArray(remoteLists.entities)) customEntities = remoteLists.entities;
-                if (Array.isArray(remoteLists.reportStatuses)) customReportStatuses = remoteLists.reportStatuses;
-                if (Array.isArray(remoteLists.incidentStatuses)) customIncidentStatuses = remoteLists.incidentStatuses;
+                if (Array.isArray(remoteLists.customEntities)) customEntities = remoteLists.customEntities;
+                if (Array.isArray(remoteLists.customReportStatuses)) customReportStatuses = remoteLists.customReportStatuses;
+                if (Array.isArray(remoteLists.customIncidentStatuses)) customIncidentStatuses = remoteLists.customIncidentStatuses;
                 saveLocalLists();
                 renderDropdowns();
                 renderFixedListsModalChips();
             };
 
-            window.__onCloudStatusChanged = function (status, label) {
-                updateCloudBadge(status, label);
+            window.__onCloudStatusChanged = function (connected, message) {
+                updateCloudStatusBadge(connected, message);
             };
 
-            document.addEventListener('DOMContentLoaded', function () {
-                loadLocalLists();
-                loadLocalRecords();
-                renderDropdowns();
-                renderRecordsTable();
-                syncClassificationClarificationState(true);
-
-                let loggedIn = false;
-                try {
-                    loggedIn = localStorage.getItem(AUTH_SESSION_KEY) === 'true';
-                } catch (err) {
-                    loggedIn = false;
+            function bindEvents() {
+                const loginForm = document.getElementById('loginForm');
+                const loginBtn = document.getElementById('loginSubmitBtn');
+                if (loginForm) {
+                    loginForm.addEventListener('submit', attemptLogin);
                 }
-                applyAuthenticatedView(loggedIn);
+                if (loginBtn) {
+                    loginBtn.addEventListener('click', function (e) {
+                        if (loginForm && typeof loginForm.requestSubmit === 'function') {
+                            e.preventDefault();
+                            loginForm.requestSubmit();
+                        } else {
+                            attemptLogin(e);
+                        }
+                    });
+                }
 
-                document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
-                document.getElementById('logoutBtn').addEventListener('click', handleLogout);
-
-                document.getElementById('caseClassificationCorrectSelect').addEventListener('change', function () {
-                    syncClassificationClarificationState(true);
+                document.getElementById('logoutBtn')?.addEventListener('click', function () {
+                    setSessionLoggedIn(false);
+                    showLoginScreen();
                 });
 
-                document.getElementById('monitoringForm').addEventListener('submit', handleFormSubmit);
-                document.getElementById('cancelEditBtn').addEventListener('click', function () {
-                    resetFormFields(true);
-                });
-                document.getElementById('resetFormBtn').addEventListener('click', function () {
-                    resetFormFields(true);
-                });
-                document.getElementById('printFormBtn').addEventListener('click', function () {
-                    window.print();
-                });
-
-                document.getElementById('exportExcelBtn').addEventListener('click', exportRecordsAsExcel);
-                document.getElementById('exportPdfBtn').addEventListener('click', exportRecordsAsPdf);
-                document.getElementById('exportJsonBtn').addEventListener('click', exportRecordsAsJson);
-
-                const jsonInput = document.getElementById('importJsonFileInput');
-                document.getElementById('importJsonBtn').addEventListener('click', function () {
-                    jsonInput.click();
-                });
-                jsonInput.addEventListener('change', handleImportJsonFile);
-
-                document.getElementById('searchRecordsInput').addEventListener('input', renderRecordsTable);
-                document.getElementById('filterEntitySelect').addEventListener('change', renderRecordsTable);
+                document.getElementById('closeBannerBtn')?.addEventListener('click', hideBanner);
 
                 // نافذة إدارة القوائم الثابتة
-                document.getElementById('openFixedListsBtn').addEventListener('click', function () {
+                const listsModal = document.getElementById('fixedListsModal');
+                document.getElementById('openFixedListsBtn')?.addEventListener('click', function () {
                     renderFixedListsModalChips();
-                    document.getElementById('fixedListsModal').classList.remove('hidden');
+                    listsModal?.classList.remove('hidden');
                 });
-                document.getElementById('closeFixedListsBtn').addEventListener('click', function () {
-                    document.getElementById('fixedListsModal').classList.add('hidden');
+                document.getElementById('closeFixedListsBtn')?.addEventListener('click', function () {
+                    listsModal?.classList.add('hidden');
                 });
-                document.getElementById('doneFixedListsBtn').addEventListener('click', function () {
-                    document.getElementById('fixedListsModal').classList.add('hidden');
+                document.getElementById('doneFixedListsBtn')?.addEventListener('click', function () {
+                    listsModal?.classList.add('hidden');
                 });
 
-                document.getElementById('addEntityBtn').addEventListener('click', function () {
+                document.getElementById('addEntityBtn')?.addEventListener('click', async function () {
                     const input = document.getElementById('newEntityInput');
-                    const val = input.value.trim();
+                    const val = (input?.value || '').trim();
                     if (!val) return;
                     if (!getMergedEntities().includes(val)) {
                         customEntities.push(val);
-                        persistFixedLists();
-                        showNotification('تمت إضافة اسم الجهه.', 'success');
+                        saveLocalLists();
+                        renderDropdowns();
+                        renderFixedListsModalChips();
+                        if (typeof window.__cloudSaveLists === 'function') {
+                            await window.__cloudSaveLists({ customEntities, customReportStatuses, customIncidentStatuses });
+                        }
                     }
                     input.value = '';
                 });
 
-                document.getElementById('addReportStatusBtn').addEventListener('click', function () {
+                document.getElementById('addReportStatusBtn')?.addEventListener('click', async function () {
                     const input = document.getElementById('newReportStatusInput');
-                    const val = input.value.trim();
+                    const val = (input?.value || '').trim();
                     if (!val) return;
                     if (!getMergedReportStatuses().includes(val)) {
                         customReportStatuses.push(val);
-                        persistFixedLists();
-                        showNotification('تمت إضافة حالة البلاغ.', 'success');
+                        saveLocalLists();
+                        renderDropdowns();
+                        renderFixedListsModalChips();
+                        if (typeof window.__cloudSaveLists === 'function') {
+                            await window.__cloudSaveLists({ customEntities, customReportStatuses, customIncidentStatuses });
+                        }
                     }
                     input.value = '';
                 });
 
-                document.getElementById('addIncidentStatusBtn').addEventListener('click', function () {
+                document.getElementById('addIncidentStatusBtn')?.addEventListener('click', async function () {
                     const input = document.getElementById('newIncidentStatusInput');
-                    const val = input.value.trim();
+                    const val = (input?.value || '').trim();
                     if (!val) return;
                     if (!getMergedIncidentStatuses().includes(val)) {
                         customIncidentStatuses.push(val);
-                        persistFixedLists();
-                        showNotification('تمت إضافة حالة الحادث.', 'success');
+                        saveLocalLists();
+                        renderDropdowns();
+                        renderFixedListsModalChips();
+                        if (typeof window.__cloudSaveLists === 'function') {
+                            await window.__cloudSaveLists({ customEntities, customReportStatuses, customIncidentStatuses });
+                        }
                     }
                     input.value = '';
                 });
 
-                document.getElementById('closeBannerBtn').addEventListener('click', hideNotification);
-            });
+                listsModal?.addEventListener('click', async function (e) {
+                    const btn = e.target.closest('button');
+                    if (!btn) return;
+                    if (btn.dataset.removeEntity) {
+                        customEntities = customEntities.filter(x => x !== btn.dataset.removeEntity);
+                    } else if (btn.dataset.removeReport) {
+                        customReportStatuses = customReportStatuses.filter(x => x !== btn.dataset.removeReport);
+                    } else if (btn.dataset.removeIncident) {
+                        customIncidentStatuses = customIncidentStatuses.filter(x => x !== btn.dataset.removeIncident);
+                    } else {
+                        return;
+                    }
+                    saveLocalLists();
+                    renderDropdowns();
+                    renderFixedListsModalChips();
+                    if (typeof window.__cloudSaveLists === 'function') {
+                        await window.__cloudSaveLists({ customEntities, customReportStatuses, customIncidentStatuses });
+                    }
+                });
 
-            window.__FIREBASE_CONFIG__ = FIREBASE_CONFIG;
-            window.__FIRESTORE_COLLECTION_NAME__ = FIRESTORE_COLLECTION_NAME;
+                // منطق الحقل الشرطي رقم 10
+                document.getElementById('caseClassificationCorrectSelect')?.addEventListener('change', updateClassificationClarificationState);
+
+                // إرسال النموذج وتفريغه وإلغاء التعديل
+                document.getElementById('monitoringForm')?.addEventListener('submit', handleFormSubmit);
+                document.getElementById('resetFormBtn')?.addEventListener('click', resetForm);
+                document.getElementById('cancelEditBtn')?.addEventListener('click', resetForm);
+                document.getElementById('printFormBtn')?.addEventListener('click', function () {
+                    window.print();
+                });
+
+                // تصدير واستيراد
+                document.getElementById('exportExcelBtn')?.addEventListener('click', exportToExcel);
+                document.getElementById('exportPdfBtn')?.addEventListener('click', exportToPdf);
+                document.getElementById('exportJsonBtn')?.addEventListener('click', exportToJson);
+                document.getElementById('importJsonBtn')?.addEventListener('click', function () {
+                    document.getElementById('importJsonFileInput')?.click();
+                });
+                document.getElementById('importJsonFileInput')?.addEventListener('change', handleImportJsonFile);
+
+                // البحث والتصفية
+                document.getElementById('searchRecordsInput')?.addEventListener('input', renderRecordsTable);
+                document.getElementById('filterEntitySelect')?.addEventListener('change', renderRecordsTable);
+
+                // تعديل وحذف السجلات من الجدول
+                document.getElementById('recordsTableBody')?.addEventListener('click', function (e) {
+                    const btn = e.target.closest('button');
+                    if (!btn) return;
+                    if (btn.dataset.editId) {
+                        startEditRecord(btn.dataset.editId);
+                    } else if (btn.dataset.deleteId) {
+                        handleDeleteRecord(btn.dataset.deleteId);
+                    }
+                });
+            }
+
+            // التهيئة الفورية
+            records = loadLocalRecords();
+            loadLocalLists();
+            renderDropdowns();
+            updateClassificationClarificationState();
+            renderRecordsTable();
+            updateCloudStatusBadge(false, 'وضع التخزين المحلي (جاري ربط السحاب...)');
+            bindEvents();
+
+            if (getSessionLoggedIn()) {
+                showAppScreen();
+            } else {
+                showLoginScreen();
+            }
         })();
     </script>
 
-    <!-- وحدة Firebase Firestore للمزامنة الفورية -->
+    <!-- وحدة Firebase Firestore للمزامنة الفورية (معزولة بحيث لا تعطل تسجيل الدخول أبداً) -->
     <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            deleteDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyABSo9xSWwA0NrJMfvmhgeuQEcvd3Xa0VA",
+            authDomain: "data-app-f8456.firebaseapp.com",
+            projectId: "data-app-f8456",
+            storageBucket: "data-app-f8456.firebasestorage.app",
+            messagingSenderId: "858478746261",
+            appId: "1:858478746261:web:c7462e2e1c55c1ad2f599c",
+            measurementId: "G-XDMLZL8RF8"
+        };
+
         try {
-            const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
-            const {
-                getFirestore,
-                collection,
-                doc,
-                setDoc,
-                deleteDoc,
-                onSnapshot
-            } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
-
-            const config = window.__FIREBASE_CONFIG__;
-            const collectionName = window.__FIRESTORE_COLLECTION_NAME__ || 'monitoring_records';
-
-            const app = initializeApp(config);
+            const app = initializeApp(firebaseConfig);
             const db = getFirestore(app);
-            const recordsCol = collection(db, collectionName);
-            const listsDoc = doc(db, 'monitoring_settings', 'fixed_lists_v6');
+            const recordsCol = collection(db, "monitoring_records");
+            const listsDocRef = doc(db, "app_config", "fixed_lists");
 
-            window.__registerFirestoreBridge({
-                async upsertRecord(id, data) {
-                    await setDoc(doc(db, collectionName, id), data, { merge: true });
-                },
-                async deleteRecord(id) {
-                    await deleteDoc(doc(db, collectionName, id));
-                },
-                async saveLists(listsObj) {
-                    await setDoc(listsDoc, listsObj, { merge: true });
-                }
-            });
+            window.__cloudSaveRecord = async function (recordObj) {
+                await setDoc(doc(recordsCol, recordObj.id), recordObj, { merge: true });
+            };
+
+            window.__cloudDeleteRecord = async function (recordId) {
+                await deleteDoc(doc(recordsCol, recordId));
+            };
+
+            window.__cloudSaveLists = async function (listsPayload) {
+                await setDoc(listsDocRef, listsPayload, { merge: true });
+            };
 
             onSnapshot(
                 recordsCol,
                 (snapshot) => {
-                    const items = [];
-                    snapshot.forEach((docSnap) => {
-                        items.push({ id: docSnap.id, ...docSnap.data() });
+                    const list = [];
+                    snapshot.forEach((snap) => {
+                        const data = snap.data() || {};
+                        list.push({ ...data, id: data.id || snap.id });
                     });
+                    list.sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
                     if (typeof window.__onCloudRecordsUpdated === 'function') {
-                        window.__onCloudRecordsUpdated(items);
-                    }
-                    if (typeof window.__onCloudStatusChanged === 'function') {
-                        window.__onCloudStatusChanged('online', 'متصل بالسحاب (مزامنة فورية)');
+                        window.__onCloudRecordsUpdated(list);
                     }
                 },
-                (err) => {
-                    console.warn('تحذير مستمع سجلات Firestore:', err);
+                () => {
                     if (typeof window.__onCloudStatusChanged === 'function') {
-                        window.__onCloudStatusChanged('offline', 'وضع محلي احتياطي');
+                        window.__onCloudStatusChanged(false, 'وضع التخزين المحلي (تعذر الاتصال بالسحاب)');
                     }
                 }
             );
 
             onSnapshot(
-                listsDoc,
-                (docSnap) => {
-                    if (docSnap.exists() && typeof window.__onCloudListsUpdated === 'function') {
-                        window.__onCloudListsUpdated(docSnap.data());
+                listsDocRef,
+                (snap) => {
+                    if (snap.exists() && typeof window.__onCloudListsUpdated === 'function') {
+                        window.__onCloudListsUpdated(snap.data());
                     }
                 },
-                (err) => {
-                    console.warn('تحذير مستمع القوائم الثابتة Firestore:', err);
-                }
+                () => {}
             );
-        } catch (err) {
-            console.warn('يعمل التطبيق محلياً عبر localStorage:', err);
+        } catch (_) {
             if (typeof window.__onCloudStatusChanged === 'function') {
-                window.__onCloudStatusChanged('offline', 'وضع التخزين المحلي');
+                window.__onCloudStatusChanged(false, 'وضع التخزين المحلي');
             }
         }
     </script>
