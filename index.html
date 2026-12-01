@@ -85,20 +85,17 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
         }
 
-        /* الحالة المقفلة للحقل عند عدم اختيار "لا" */
-        .field-input:disabled,
-        .field-input[data-locked="true"] {
+        /* تنسيق الخانة عند تعطيلها عندما لا تكون الإجابة «لا» */
+        .field-input:disabled {
             background-color: #e5e7eb;
             color: #6b7280;
             cursor: not-allowed;
         }
 
-        /* الحالة المفعّلة بوضوح عند فتح الخانة */
-        .field-input[data-locked="false"] {
-            background-color: #ffffff;
-            color: #111827;
-            border-color: #2563eb;
-            cursor: text;
+        /* جعل لون نص جميع قوائم الاختيار المنسدلة وخياراتها باللون الأحمر */
+        select.field-input,
+        select.field-input option {
+            color: #dc2626;
         }
 
         /* تنسيق الطباعة لإخفاء الأزرار وجدول قاعدة البيانات */
@@ -302,11 +299,18 @@
                 <!-- 1. اسم الجهه -->
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                     <div class="md:col-span-5">
-                        <label for="agencyName" class="field-label">اسم الجهه</label>
+                        <label for="agencyNameSelect" class="field-label">اسم الجهه</label>
                     </div>
                     <div class="md:col-span-7">
-                        <input type="text" id="agencyName" list="fixedAgenciesDatalist" placeholder="اختر أو اكتب اسم الجهه..." class="field-input" autocomplete="off">
-                        <datalist id="fixedAgenciesDatalist"></datalist>
+                        <select id="agencyNameSelect" aria-label="اختر اسم الجهه من القائمة" class="field-input cursor-pointer">
+                            <option value="" selected>-- اختر من القائمة --</option>
+                            <option value="شرطة محافظة خيبر">شرطة محافظة خيبر</option>
+                            <option value="مركز شرطة الثمد">مركز شرطة الثمد</option>
+                            <option value="مخفر شرطة الصلصله">مخفر شرطة الصلصله</option>
+                            <option value="مخفر شرطة العشاش">مخفر شرطة العشاش</option>
+                            <option value="مخفر شرطة اللحن">مخفر شرطة اللحن</option>
+                            <option value="مخفر شرطة المطاوي">مخفر شرطة المطاوي</option>
+                        </select>
                     </div>
                 </div>
 
@@ -424,7 +428,7 @@
                         </label>
                     </div>
                     <div class="md:col-span-7">
-                        <textarea id="classificationClarification" rows="2" class="field-input resize-y text-right" placeholder="يتم تفعيله عند اختيار (لا)..." disabled data-locked="true"></textarea>
+                        <textarea id="classificationClarification" rows="2" class="field-input resize-y text-right" placeholder="يتم تفعيله عند اختيار (لا)..." disabled></textarea>
                     </div>
                 </div>
 
@@ -520,7 +524,16 @@
                 RECORDS: 'audit_monitoring_records_v1'
             };
 
-            const DEFAULT_AGENCIES = [];
+            // الجهات الست الثابتة الافتراضية لحقل "اسم الجهه"
+            const DEFAULT_AGENCIES = [
+                'شرطة محافظة خيبر',
+                'مركز شرطة الثمد',
+                'مخفر شرطة الصلصله',
+                'مخفر شرطة العشاش',
+                'مخفر شرطة اللحن',
+                'مخفر شرطة المطاوي'
+            ];
+
             const DEFAULT_OFFICERS = [];
 
             let fixedAgencies = [];
@@ -528,7 +541,6 @@
             let savedRecords = [];
             let activeEditId = null;
             let pendingDeleteId = null;
-            let clarificationSyncTimer = null;
 
             // قراءة مصفوفة بأمان من localStorage
             function readStorageArray(key, fallback) {
@@ -610,54 +622,35 @@
                 document.getElementById('statusBanner').classList.add('hidden');
             }
 
-            // فحص ما إذا كان الخيار المختار في "هل تصنيف القضيه صحيح" يمثل "لا"
-            function isClassificationAnswerNo(selectEl) {
-                if (!selectEl) return false;
-                const val = String(selectEl.value || '').trim();
-                if (val === 'لا') return true;
+            // مزامنة خيارات قائمة "اسم الجهه" مع الجهات الست الثابتة والجهات المضافة في الإدارة
+            function syncAgencyDropdownOptions() {
+                const selectEl = document.getElementById('agencyNameSelect');
+                if (!selectEl) return;
 
-                const idx = typeof selectEl.selectedIndex === 'number' ? selectEl.selectedIndex : -1;
-                if (idx >= 0 && selectEl.options && selectEl.options[idx]) {
-                    const optVal = String(selectEl.options[idx].value || '').trim();
-                    const optTxt = String(selectEl.options[idx].textContent || '').trim();
-                    if (optVal === 'لا' || optTxt === 'لا') return true;
-                }
-                return false;
-            }
+                const currentVal = selectEl.value;
+                const mergedAgencies = [];
+                DEFAULT_AGENCIES.concat(fixedAgencies).forEach(item => {
+                    const clean = String(item || '').trim();
+                    if (clean && !mergedAgencies.includes(clean)) {
+                        mergedAgencies.push(clean);
+                    }
+                });
 
-            // تفعيل أو قفل خانة "توضيح التصنيف الصحيح في حال كانت الاجابه لا" فوراً
-            function syncClassificationClarification() {
-                const selectEl = document.getElementById('classificationCorrect');
-                const clarificationEl = document.getElementById('classificationClarification');
-                if (!selectEl || !clarificationEl) return;
+                selectEl.innerHTML = '<option value="">-- اختر من القائمة --</option>' +
+                    mergedAgencies.map(agency => `<option value="${escapeHtml(agency)}">${escapeHtml(agency)}</option>`).join('');
 
-                const isNo = isClassificationAnswerNo(selectEl);
-
-                if (isNo) {
-                    clarificationEl.disabled = false;
-                    clarificationEl.readOnly = false;
-                    clarificationEl.removeAttribute('disabled');
-                    clarificationEl.removeAttribute('readonly');
-                    clarificationEl.setAttribute('data-locked', 'false');
+                if (currentVal) {
+                    setSelectedAgencyName(currentVal);
                 } else {
-                    clarificationEl.value = '';
-                    clarificationEl.disabled = true;
-                    clarificationEl.readOnly = true;
-                    clarificationEl.setAttribute('disabled', 'disabled');
-                    clarificationEl.setAttribute('readonly', 'readonly');
-                    clarificationEl.setAttribute('data-locked', 'true');
+                    selectEl.value = '';
                 }
             }
 
-            // تحديث قوائم الإكمال التلقائي للجهات والضباط
+            // تحديث قوائم الإكمال التلقائي لضباط القضايا ومزامنة قائمة الجهات
             function renderDatalists() {
-                const agenciesDatalist = document.getElementById('fixedAgenciesDatalist');
+                syncAgencyDropdownOptions();
+
                 const officersDatalist = document.getElementById('fixedOfficersDatalist');
-
-                agenciesDatalist.innerHTML = fixedAgencies
-                    .map(agency => `<option value="${escapeHtml(agency)}"></option>`)
-                    .join('');
-
                 officersDatalist.innerHTML = fixedOfficers
                     .map(officer => `<option value="${escapeHtml(officer)}"></option>`)
                     .join('');
@@ -668,16 +661,30 @@
                 const agenciesContainer = document.getElementById('fixedAgenciesContainer');
                 const officersContainer = document.getElementById('fixedOfficersContainer');
 
-                if (fixedAgencies.length === 0) {
+                const combinedAgencies = [];
+                DEFAULT_AGENCIES.concat(fixedAgencies).forEach(item => {
+                    const clean = String(item || '').trim();
+                    if (clean && !combinedAgencies.includes(clean)) {
+                        combinedAgencies.push(clean);
+                    }
+                });
+
+                if (combinedAgencies.length === 0) {
                     agenciesContainer.innerHTML = '<span class="text-xs text-slate-400">لا توجد جهات ثابتة مضافة حالياً.</span>';
                 } else {
-                    agenciesContainer.innerHTML = fixedAgencies
-                        .map((agency, idx) => `
-                            <span class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-md">
-                                <span>${escapeHtml(agency)}</span>
-                                <button type="button" data-agency-index="${idx}" class="delete-agency-btn text-rose-600 hover:text-rose-800 font-extrabold" title="حذف الجهة">✕</button>
-                            </span>
-                        `)
+                    agenciesContainer.innerHTML = combinedAgencies
+                        .map(agency => {
+                            const customIndex = fixedAgencies.indexOf(agency);
+                            const deleteActionHtml = customIndex !== -1
+                                ? `<button type="button" data-agency-index="${customIndex}" class="delete-agency-btn text-rose-600 hover:text-rose-800 font-extrabold" title="حذف الجهة">✕</button>`
+                                : '';
+                            return `
+                                <span class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-md">
+                                    <span>${escapeHtml(agency)}</span>
+                                    ${deleteActionHtml}
+                                </span>
+                            `;
+                        })
                         .join('');
                 }
 
@@ -732,14 +739,14 @@
                     showNotification('يرجى كتابة اسم الجهه قبل الإضافة.', 'warning');
                     return;
                 }
-                if (!fixedAgencies.includes(value)) {
+                if (!DEFAULT_AGENCIES.includes(value) && !fixedAgencies.includes(value)) {
                     fixedAgencies.push(value);
                     writeStorageArray(STORAGE_KEYS.AGENCIES, fixedAgencies);
-                    renderDatalists();
-                    renderFixedListsModalChips();
                 }
                 input.value = '';
-                input.focus();
+                renderDatalists();
+                renderFixedListsModalChips();
+                showNotification('تمت إضافة الجهة إلى القائمة بنجاح.', 'success');
             }
 
             function addFixedOfficer() {
@@ -752,18 +759,71 @@
                 if (!fixedOfficers.includes(value)) {
                     fixedOfficers.push(value);
                     writeStorageArray(STORAGE_KEYS.OFFICERS, fixedOfficers);
-                    renderDatalists();
-                    renderFixedListsModalChips();
                 }
                 input.value = '';
-                input.focus();
+                renderDatalists();
+                renderFixedListsModalChips();
+                showNotification('تمت إضافة ضابط القضية إلى القائمة بنجاح.', 'success');
+            }
+
+            // قراءة قيمة اسم الجهه المختارة من القائمة المنسدلة
+            function getSelectedAgencyName() {
+                const selectEl = document.getElementById('agencyNameSelect');
+                return selectEl ? String(selectEl.value || '').trim() : '';
+            }
+
+            // ضبط قيمة اسم الجهه في القائمة المنسدلة (مع دعم القيم المحفوظة مسبقاً)
+            function setSelectedAgencyName(value) {
+                const selectEl = document.getElementById('agencyNameSelect');
+                if (!selectEl) return;
+
+                const cleanVal = String(value || '').trim();
+                if (!cleanVal) {
+                    selectEl.value = '';
+                    return;
+                }
+
+                const existingOption = Array.from(selectEl.options).find(opt => opt.value === cleanVal);
+                if (!existingOption) {
+                    const customOpt = document.createElement('option');
+                    customOpt.value = cleanVal;
+                    customOpt.textContent = cleanVal;
+                    selectEl.appendChild(customOpt);
+                }
+                selectEl.value = cleanVal;
+            }
+
+            // مزامنة حالة تفعيل خانة توضيح التصنيف الصحيح بناءً على إجابة "هل تصنيف القضيه صحيح"
+            function syncClassificationClarificationState(clearWhenNotNo = true) {
+                const selectEl = document.getElementById('classificationCorrect');
+                const clarificationEl = document.getElementById('classificationClarification');
+                if (!selectEl || !clarificationEl) return;
+
+                const selectedValue = String(selectEl.value || '').trim();
+                const selectedText = (selectEl.options && selectEl.selectedIndex >= 0)
+                    ? String(selectEl.options[selectEl.selectedIndex].text || '').trim()
+                    : '';
+
+                const isAnswerNo = (selectedValue === 'لا' || selectedText === 'لا');
+
+                if (isAnswerNo) {
+                    clarificationEl.disabled = false;
+                    clarificationEl.readOnly = false;
+                    clarificationEl.placeholder = 'أدخل توضيح التصنيف الصحيح هنا...';
+                } else {
+                    clarificationEl.disabled = true;
+                    clarificationEl.placeholder = 'يتم تفعيله عند اختيار (لا)...';
+                    if (clearWhenNotNo) {
+                        clarificationEl.value = '';
+                    }
+                }
             }
 
             // تفريغ جميع حقول النموذج والعودة لوضع الإدخال الجديد
             function resetFormFields(notify = false) {
                 document.getElementById('monitoringForm').reset();
 
-                document.getElementById('agencyName').value = '';
+                document.getElementById('agencyNameSelect').value = '';
                 document.getElementById('caseNumber').value = '';
                 document.getElementById('caseDate').value = '';
                 document.getElementById('reportStatus').value = '';
@@ -782,7 +842,7 @@
                 document.getElementById('saveRecordBtnText').textContent = 'حفظ في قاعدة البيانات';
                 document.getElementById('cancelEditBtn').classList.add('hidden');
 
-                syncClassificationClarification();
+                syncClassificationClarificationState(true);
                 renderRecordsTable();
 
                 if (notify) {
@@ -796,7 +856,7 @@
 
                 const recordPayload = {
                     id: activeEditId || ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
-                    agencyName: document.getElementById('agencyName').value.trim(),
+                    agencyName: getSelectedAgencyName(),
                     caseNumber: document.getElementById('caseNumber').value.trim(),
                     caseDate: document.getElementById('caseDate').value,
                     reportStatus: document.getElementById('reportStatus').value,
@@ -840,7 +900,7 @@
                 if (!record) return;
 
                 activeEditId = record.id;
-                document.getElementById('agencyName').value = record.agencyName || '';
+                setSelectedAgencyName(record.agencyName || '');
                 document.getElementById('caseNumber').value = record.caseNumber || '';
                 document.getElementById('caseDate').value = record.caseDate || '';
                 document.getElementById('reportStatus').value = record.reportStatus || '';
@@ -849,7 +909,6 @@
                 document.getElementById('incidentStatus').value = record.incidentStatus || '';
                 document.getElementById('caseOfficer').value = record.caseOfficer || '';
                 document.getElementById('classificationCorrect').value = record.classificationCorrect || '';
-                syncClassificationClarification();
                 document.getElementById('classificationClarification').value = record.classificationClarification || '';
                 document.getElementById('procedureNotes').value = record.procedureNotes || '';
                 document.getElementById('isEdited').value = record.isEdited || '';
@@ -859,6 +918,7 @@
                 document.getElementById('saveRecordBtnText').textContent = 'حفظ التعديلات';
                 document.getElementById('cancelEditBtn').classList.remove('hidden');
 
+                syncClassificationClarificationState(record.classificationCorrect !== 'لا');
                 renderRecordsTable();
                 showNotification('تم تحميل السجل في الاستمارة للتعديل.', 'warning');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1157,7 +1217,7 @@
             // التقاط قيم النموذج الحالية لتصدير PDF
             function collectCurrentFormSnapshot() {
                 return {
-                    agencyName: document.getElementById('agencyName').value.trim(),
+                    agencyName: getSelectedAgencyName(),
                     caseNumber: document.getElementById('caseNumber').value.trim(),
                     caseDate: document.getElementById('caseDate').value,
                     reportStatus: document.getElementById('reportStatus').value,
@@ -1453,26 +1513,20 @@
 
             // تهيئة الحالة وربط الأحداث عند تحميل الصفحة
             document.addEventListener('DOMContentLoaded', () => {
-                fixedAgencies = readStorageArray(STORAGE_KEYS.AGENCIES, DEFAULT_AGENCIES);
+                fixedAgencies = readStorageArray(STORAGE_KEYS.AGENCIES, []);
                 fixedOfficers = readStorageArray(STORAGE_KEYS.OFFICERS, DEFAULT_OFFICERS);
                 savedRecords = readStorageArray(STORAGE_KEYS.RECORDS, []);
 
                 renderDatalists();
                 resetFormFields(false);
 
-                const formEl = document.getElementById('monitoringForm');
                 const classificationSelect = document.getElementById('classificationCorrect');
-
-                ['change', 'input', 'click', 'focusout', 'blur'].forEach(evtName => {
-                    classificationSelect.addEventListener(evtName, syncClassificationClarification);
-                });
-
-                // مزامنة دورية خفيفة لضمان استجابة الخانة فوراً في منتقيات الجوال المدمجة
-                if (clarificationSyncTimer) {
-                    clearInterval(clarificationSyncTimer);
+                if (classificationSelect) {
+                    classificationSelect.addEventListener('change', () => syncClassificationClarificationState(true));
+                    classificationSelect.addEventListener('input', () => syncClassificationClarificationState(true));
                 }
-                clarificationSyncTimer = setInterval(syncClassificationClarification, 250);
 
+                const formEl = document.getElementById('monitoringForm');
                 formEl.addEventListener('submit', handleFormSubmit);
                 document.getElementById('cancelEditBtn').addEventListener('click', () => resetFormFields(true));
                 document.getElementById('resetFormBtn').addEventListener('click', () => resetFormFields(true));
