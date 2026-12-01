@@ -67,6 +67,8 @@
             border: 1px solid var(--border-slate);
             box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
             border-radius: 18px;
+            min-width: 0;
+            max-width: 100%;
         }
 
         .field-label-box {
@@ -84,6 +86,8 @@
             border-radius: 12px;
             min-height: 46px;
             width: 100%;
+            max-width: 100%;
+            min-width: 0;
             box-sizing: border-box;
             transition: all 0.2s ease;
         }
@@ -95,6 +99,8 @@
 
         .field-control {
             width: 100%;
+            max-width: 100%;
+            min-width: 0;
             min-height: 46px;
             background-color: var(--bg-input);
             border: 1px solid var(--border-slate);
@@ -107,6 +113,29 @@
             text-align: right;
             box-sizing: border-box;
             transition: all 0.2s ease;
+        }
+
+        /* تنسيق موحد لحقل التاريخ على الجوال والكمبيوتر ومنع تمدده أو انزياحه */
+        input[type="date"].field-control,
+        #caseDateInput {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            height: 46px;
+            min-height: 46px;
+            text-align: right;
+            justify-content: flex-start;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input[type="date"].field-control::-webkit-date-and-time-value,
+        #caseDateInput::-webkit-date-and-time-value {
+            text-align: right;
+            width: 100%;
+            display: inline-flex;
+            justify-content: flex-start;
         }
 
         .field-control:hover:not(:disabled) {
@@ -210,13 +239,13 @@
 </head>
 <body class="min-h-screen pb-14">
 
-    <!-- Subtle Preview Badge -->
+    <!-- شارة المعاينة المباشرة -->
     <div class="preview-badge no-print flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
         <span>معاينة مباشرة</span>
     </div>
 
-    <!-- Hidden Admin Login Modal -->
+    <!-- شاشة تسجيل الدخول -->
     <div id="loginOverlay" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
         <div class="executive-card w-full max-w-md p-6 sm:p-8 space-y-6 border border-slate-700">
             <div class="text-center space-y-2">
@@ -272,9 +301,9 @@
         </div>
     </div>
 
-    <!-- Main Web Application -->
+    <!-- التطبيق الرئيسي -->
     <div id="appContainer" class="hidden">
-        <!-- Header & Action Toolbar -->
+        <!-- الترويسة وشريط الإجراءات -->
         <div class="max-w-7xl mx-auto pt-6 px-4">
             <header class="executive-card w-full py-6 px-5 sm:px-8 border-t-4 border-t-cyan-500">
                 <div class="flex flex-col gap-5">
@@ -304,7 +333,7 @@
                     </div>
 
                     <div class="no-print flex flex-wrap items-center gap-2 pt-1">
-                        <button type="button" id="openUsersModalBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                        <button type="button" id="openUsersModalBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer hidden">
                             <i class="fa-solid fa-users-gear text-cyan-400"></i>
                             <span>إدارة المستخدمين</span>
                         </button>
@@ -359,7 +388,7 @@
             </header>
         </div>
 
-        <!-- Status Banner -->
+        <!-- شريط التنبيهات والحالة -->
         <div id="statusBanner" class="max-w-7xl mx-auto mt-4 px-4 hidden no-print" role="alert">
             <div id="statusBannerContent" class="rounded-2xl p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow-lg border">
                 <span id="statusBannerMessage"></span>
@@ -371,7 +400,7 @@
             </div>
         </div>
 
-        <!-- User Management Modal -->
+        <!-- نافذة إدارة المستخدمين -->
         <div id="usersModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden no-print flex items-center justify-center p-4">
             <div class="executive-card w-full max-w-3xl p-5 sm:p-6 space-y-5 border border-slate-700 max-h-[92vh] overflow-y-auto">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -412,7 +441,7 @@
                 </form>
 
                 <div class="space-y-2">
-                    <h3 class="text-sm font-black text-slate-200">المستخدمون الأحاليون (<span id="usersCountLabel">0</span>)</h3>
+                    <h3 class="text-sm font-black text-slate-200">المستخدمون الحاليون (<span id="usersCountLabel">0</span>)</h3>
                     <div class="overflow-x-auto border border-slate-800 rounded-xl">
                         <table class="w-full text-xs text-right border-collapse">
                             <thead>
@@ -434,7 +463,7 @@
             </div>
         </div>
 
-        <!-- Fixed Lists Management Modal -->
+        <!-- نافذة إدارة القوائم الثابتة -->
         <div id="fixedListsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden no-print flex items-center justify-center p-4">
             <div class="executive-card w-full max-w-3xl p-5 sm:p-6 space-y-5 border border-slate-700 max-h-[92vh] overflow-y-auto">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -457,7 +486,7 @@
             </div>
         </div>
 
-        <!-- Main Form Content (12 Fields Exactly as Requested) -->
+        <!-- المحتوى الرئيسي للنموذج والجدول -->
         <main class="max-w-7xl mx-auto mt-6 px-4 space-y-8">
             <section class="executive-card p-5 sm:p-8">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-slate-800">
@@ -498,7 +527,7 @@
                         <div class="md:col-span-5 min-w-0">
                             <label for="caseDateInput" class="field-label-box">التاريخ القضيه <span class="text-red-400 mr-1">*</span></label>
                         </div>
-                        <div class="md:col-span-7 min-w-0">
+                        <div class="md:col-span-7 min-w-0 max-w-full overflow-hidden">
                             <input type="date" id="caseDateInput" required class="field-control" autocomplete="off">
                         </div>
                     </div>
@@ -655,7 +684,7 @@
                         </div>
                     </div>
 
-                    <!-- Form Action Buttons -->
+                    <!-- أزرار التحكم بالنموذج -->
                     <div class="pt-6 no-print flex flex-wrap items-center justify-center gap-3">
                         <button type="submit" id="saveRecordBtn" class="btn-cyan px-8 py-3 text-sm font-black flex items-center gap-2 cursor-pointer">
                             <i class="fa-solid fa-floppy-disk"></i>
@@ -669,7 +698,7 @@
                 </form>
             </section>
 
-            <!-- Saved Records Data Table Section -->
+            <!-- قسم جدول السجلات المحفوظة -->
             <section id="recordsSection" class="executive-card p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-4">
                     <div>
@@ -724,7 +753,7 @@
     <!-- حاوية تقرير PDF الاحترافي المخفية -->
     <div id="pdfReportContainer" aria-hidden="true" style="position: fixed; left: -99999px; top: 0; width: 1400px; background: #ffffff; color: #0f172a; padding: 28px; font-family: 'Cairo', 'Tajawal', sans-serif;" dir="rtl"></div>
 
-    <!-- Main Logic Script -->
+    <!-- سكربت إدارة الحالة والنماذج والتصدير -->
     <script>
         (function () {
             'use strict';
@@ -914,6 +943,52 @@
                 }
             }
 
+            // التحقق مما إذا كان المستخدم الحالي يمتلك صلاحية مدير النظام (admin)
+            function isCurrentUserAdmin() {
+                return Boolean(currentUser && normalizeText(currentUser.role).toLowerCase() === 'admin');
+            }
+
+            // إغلاق نافذة إدارة المستخدمين وتفريغ نموذجها بأمان
+            function closeUsersModalSafely() {
+                document.getElementById('usersModal')?.classList.add('hidden');
+                resetUserForm();
+            }
+
+            // منع أي عملية تخص إدارة المستخدمين لغير مدير النظام وعرض تنبيه واضح
+            function denyNonAdminUserManagement(actionDescription = 'إدارة المستخدمين والصلاحيات') {
+                closeUsersModalSafely();
+                showBanner(
+                    `عذراً، صلاحية (${actionDescription}) مقتصرة على مدير النظام (admin) فقط.`,
+                    'error'
+                );
+                return false;
+            }
+
+            // تطبيق صلاحيات المستخدم الحالي على عناصر الواجهة (مثل زر إدارة المستخدمين)
+            function applyRolePermissionsToUI() {
+                const openUsersBtn = document.getElementById('openUsersModalBtn');
+                const isAdmin = isCurrentUserAdmin();
+
+                if (openUsersBtn) {
+                    openUsersBtn.classList.toggle('hidden', !isAdmin);
+                }
+
+                if (!isAdmin) {
+                    closeUsersModalSafely();
+                }
+            }
+
+            // فتح نافذة إدارة المستخدمين بعد التحقق من الصلاحية
+            function openUsersModalWithGuard() {
+                if (!isCurrentUserAdmin()) {
+                    return denyNonAdminUserManagement('فتح نافذة إدارة المستخدمين');
+                }
+                resetUserForm();
+                renderUsersTable();
+                document.getElementById('usersModal')?.classList.remove('hidden');
+                return true;
+            }
+
             function updateUserHeaderBadges() {
                 const userBadge = document.getElementById('currentUserBadge');
                 const roleText = document.getElementById('roleStatusText');
@@ -923,9 +998,13 @@
                         userBadge.textContent = `المستخدم الحالي: ${currentUser.displayName || currentUser.username} (${currentUser.username})`;
                     }
                     if (roleText) {
-                        roleText.textContent = currentUser.role === 'admin' ? 'مدير نظام (admin)' : 'مستخدم (user)';
+                        roleText.textContent = isCurrentUserAdmin() ? 'مدير نظام (admin)' : 'مستخدم (user)';
                     }
+                } else {
+                    if (userBadge) userBadge.textContent = 'المستخدم الحالي: --';
+                    if (roleText) roleText.textContent = 'الصلاحية';
                 }
+                applyRolePermissionsToUI();
                 populateAutoDataEntryFields();
             }
 
@@ -1090,11 +1169,16 @@
                 updateUserHeaderBadges();
                 renderDropdowns();
                 renderRecordsTable();
-                renderUsersTable();
+                if (isCurrentUserAdmin()) {
+                    renderUsersTable();
+                } else {
+                    closeUsersModalSafely();
+                }
                 renderFixedListsEditor();
             }
 
             function showLoginScreen() {
+                closeUsersModalSafely();
                 document.getElementById('appContainer')?.classList.add('hidden');
                 document.getElementById('loginOverlay')?.classList.remove('hidden');
                 const userEl = document.getElementById('loginUsername');
@@ -1149,6 +1233,9 @@
             }
 
             async function syncUserToCloud(userObj) {
+                if (!isCurrentUserAdmin()) {
+                    return false;
+                }
                 if (typeof window.__cloudSaveUser === 'function') {
                     try {
                         await window.__cloudSaveUser(userObj);
@@ -1161,6 +1248,9 @@
             }
 
             async function deleteUserFromCloud(userObj) {
+                if (!isCurrentUserAdmin()) {
+                    return false;
+                }
                 if (typeof window.__cloudDeleteUser === 'function') {
                     try {
                         await window.__cloudDeleteUser(userObj);
@@ -1174,6 +1264,10 @@
 
             async function handleUserFormSubmit(event) {
                 event.preventDefault();
+                if (!isCurrentUserAdmin()) {
+                    denyNonAdminUserManagement('إضافة مستخدم جديد');
+                    return;
+                }
 
                 const username = normalizeUsername(document.getElementById('userUsernameInput')?.value || '');
                 const displayName = normalizeText(document.getElementById('userDisplayNameInput')?.value || '');
@@ -1218,6 +1312,11 @@
             }
 
             async function handleDeleteUser(userId) {
+                if (!isCurrentUserAdmin()) {
+                    denyNonAdminUserManagement('حذف مستخدم');
+                    return;
+                }
+
                 const target = users.find(u => u.id === userId);
                 if (!target) return;
 
@@ -1234,6 +1333,11 @@
             }
 
             function renderUsersTable() {
+                if (!isCurrentUserAdmin()) {
+                    closeUsersModalSafely();
+                    return;
+                }
+
                 const tbody = document.getElementById('usersTableBody');
                 const countEl = document.getElementById('usersCountLabel');
                 if (!tbody) return;
@@ -1360,7 +1464,7 @@
                 }).join('');
             }
 
-            // Conditional Logic for Field 10
+            // منطق التمكين والإلزام الشرطي للحقل العاشر
             function updateClassificationClarificationState() {
                 const classSelect = document.getElementById('caseClassificationCorrectSelect');
                 const clarInput = document.getElementById('classificationClarificationInput');
@@ -1406,7 +1510,7 @@
                 form.querySelectorAll('.field-control').forEach(el => clearFieldValidationHighlight(el));
             }
 
-            // Mandatory Validation Check Across All Active Fields
+            // التحقق الشامل من الخانات الإلزامية قبل الحفظ
             function validateMandatoryFields() {
                 clearAllFormValidationHighlights();
 
@@ -2011,7 +2115,7 @@
                 reader.readAsText(file);
             }
 
-            // Cloud Event Handlers
+            // معالجات التحديثات القادمة من السحاب
             window.__onCloudRecordsUpdated = function (cloudRecords) {
                 if (!Array.isArray(cloudRecords)) return;
                 if (isPurged() && cloudRecords.length > 0) {
@@ -2046,8 +2150,25 @@
                     });
                     users = ensureDefaultAdminInUsers(Array.from(mergedMap.values()));
                     saveLocalUsers();
-                    renderUsersTable();
-                } else {
+
+                    // مزامنة بيانات الجلسة الحالية في حال تغيّرت صلاحية أو اسم المستخدم الحالي سحابياً
+                    if (currentUser && currentUser.username) {
+                        const refreshedCurrent = users.find(
+                            u => normalizeUsername(u.username) === normalizeUsername(currentUser.username)
+                        );
+                        if (refreshedCurrent) {
+                            currentUser = { ...refreshedCurrent };
+                            saveSessionUser(currentUser);
+                            updateUserHeaderBadges();
+                        }
+                    }
+
+                    if (isCurrentUserAdmin()) {
+                        renderUsersTable();
+                    } else {
+                        closeUsersModalSafely();
+                    }
+                } else if (isCurrentUserAdmin()) {
                     users = ensureDefaultAdminInUsers(users);
                     users.forEach(u => {
                         if (typeof window.__cloudSaveUser === 'function') {
@@ -2094,28 +2215,30 @@
 
                 document.getElementById('closeBannerBtn')?.addEventListener('click', hideBanner);
 
-                // User Modal
+                // نافذة إدارة المستخدمين
                 const usersModal = document.getElementById('usersModal');
                 document.getElementById('openUsersModalBtn')?.addEventListener('click', function () {
-                    resetUserForm();
-                    renderUsersTable();
-                    usersModal?.classList.remove('hidden');
+                    openUsersModalWithGuard();
                 });
                 document.getElementById('closeUsersModalBtn')?.addEventListener('click', function () {
-                    usersModal?.classList.add('hidden');
+                    closeUsersModalSafely();
                 });
                 document.getElementById('doneUsersModalBtn')?.addEventListener('click', function () {
-                    usersModal?.classList.add('hidden');
+                    closeUsersModalSafely();
                 });
                 document.getElementById('userForm')?.addEventListener('submit', handleUserFormSubmit);
 
                 document.getElementById('usersTableBody')?.addEventListener('click', function (e) {
+                    if (!isCurrentUserAdmin()) {
+                        denyNonAdminUserManagement('إدارة المستخدمين');
+                        return;
+                    }
                     const btn = e.target.closest('button[data-delete-user]');
                     if (!btn) return;
                     handleDeleteUser(btn.dataset.deleteUser);
                 });
 
-                // Fixed Lists Modal
+                // نافذة إدارة القوائم الثابتة
                 const listsModal = document.getElementById('fixedListsModal');
                 const listsContainer = document.getElementById('fixedListsSectionsContainer');
 
@@ -2224,7 +2347,7 @@
                     }
                 });
 
-                // Field 10 Conditional trigger
+                // تفعيل الحقل العاشر شرطياً
                 document.getElementById('caseClassificationCorrectSelect')?.addEventListener('change', updateClassificationClarificationState);
 
                 document.getElementById('monitoringForm')?.querySelectorAll('.field-control').forEach(control => {
@@ -2262,7 +2385,7 @@
                 });
             }
 
-            // Init
+            // التهيئة الأولية
             users = loadLocalUsers();
             saveLocalUsers();
             records = loadLocalRecords();
@@ -2274,7 +2397,7 @@
             updateClassificationClarificationState();
             populateAutoDataEntryFields(null);
             renderRecordsTable();
-            renderUsersTable();
+            applyRolePermissionsToUI();
             renderFixedListsEditor();
             updateCloudStatusBadge(false, 'وضع التخزين المحلي');
             bindEvents();
@@ -2288,7 +2411,7 @@
         })();
     </script>
 
-    <!-- Firebase Firestore Live Sync Integration -->
+    <!-- تكامل المزامنة المباشرة مع Firebase Firestore -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import {
