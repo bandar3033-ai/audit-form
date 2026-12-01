@@ -1,579 +1,705 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <!-- ترميز الأحرف وإعدادات العرض المتجاوب مع الجوال والحاسوب -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>أستمارة رصد البيانات</title>
 
-    <!-- تحميل مكتبة Tailwind CSS للتخطيط والشبكات المتجاوبة -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
-    <!-- أيقونات Font Awesome للأزرار والأقسام -->
+    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- خط Cairo العربي الرسمي لتنسيق RTL واضح -->
+    <!-- Google Font: Cairo -->
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
-    <!-- مكتبة SheetJS لتصدير ملفات إكسل ثنائية حقيقية بصيغة .xlsx -->
+    <!-- SheetJS for XLSX Export -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
-    <!-- مكتبتا html2canvas و jsPDF لتوليد تقارير PDF عربية RTL -->
+    <!-- html2canvas & jsPDF for PDF Export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
     <style>
-        /* إعدادات الصفحة ومنع التمرير الأفقي غير المرغوب */
-        body {
+        /* التصميم الحديث: رصاصي داكن (#0f172a / #111827) مع لمسات عنابية حمراء (#dc2626) */
+        html, body {
             font-family: 'Cairo', sans-serif;
-            background-color: #d1d5db;
+            background-color: #0f172a;
             margin: 0;
             padding: 0;
+            max-width: 100%;
             overflow-x: hidden;
+            color: #f8fafc;
         }
 
-        /* شريط العنوان العلوي الداكن */
-        .header-banner {
-            background-color: #383838;
+        .slate-header {
+            background: linear-gradient(135deg, #1e293b 0%, #111827 70%, #1f141c 100%);
             color: #ffffff;
-            border-bottom: 3px solid #222222;
+            border: 1px solid #334155;
+            border-top: 3px solid #dc2626;
+            border-radius: 22px;
         }
 
-        /* بطاقة تسمية الحقل باللون الأبيض */
-        .field-label {
-            background-color: #ffffff;
-            color: #111827;
+        .form-card {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            color: #f8fafc;
+        }
+
+        .field-label-box {
+            background-color: #111827;
+            color: #f8fafc;
+            border: 1px solid #334155;
+            border-right: 4px solid #dc2626;
             font-weight: 800;
-            font-size: 1.02rem;
+            font-size: 0.95rem;
             display: flex;
             align-items: center;
-            justify-content: center;
-            text-align: center;
+            justify-content: flex-start;
+            text-align: right;
             padding: 10px 14px;
-            border-radius: 6px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+            border-radius: 12px;
             min-height: 46px;
             width: 100%;
             box-sizing: border-box;
         }
 
-        /* تسمية الحقول ذات الأولوية/التنبيه باللون الأحمر */
-        .field-label-red {
-            color: #dc2626;
+        .field-label-box.accent-crimson-text {
+            color: #fca5a5;
+            background-color: #1b151e;
+            border-color: #7f1d1d;
+            border-right: 4px solid #dc2626;
         }
 
-        /* تنسيق موحد لحقول الإدخال والقوائم والنصوص */
-        .field-input {
+        .field-control {
             width: 100%;
+            max-width: 100%;
+            min-width: 0;
             min-height: 46px;
-            background-color: #ffffff;
-            border: 1px solid #9ca3af;
-            border-radius: 6px;
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 12px;
             padding: 10px 14px;
-            font-size: 0.98rem;
+            font-size: 0.95rem;
             font-weight: 700;
-            color: #111827;
+            color: #f8fafc;
             outline: none;
-            text-align: center;
-            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+            text-align: right;
             box-sizing: border-box;
             transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
         }
 
-        /* ضبط خاص لحقل التاريخ لمنع تمدد أداة التقويم أو تجاوزها للحواف على الجوال */
-        input[type="date"].field-input {
-            display: block;
-            width: 100%;
-            max-width: 100%;
-            min-width: 0;
-            height: 46px;
-            line-height: normal;
-            padding: 8px 12px;
-            -webkit-appearance: none;
-            appearance: none;
+        .field-control::placeholder {
+            color: #94a3b8;
         }
 
-        /* تنسيق الخانة عند تعطيلها عندما لا تكون الإجابة «لا» */
-        .field-input:disabled {
-            background-color: #e5e7eb;
-            color: #6b7280;
+        .field-control:focus {
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
+        }
+
+        .field-control:disabled {
+            background-color: #111827;
+            border-color: #1e293b;
+            color: #64748b;
             cursor: not-allowed;
         }
 
-        /* جعل لون نص جميع قوائم الاختيار المنسدلة وخياراتها باللون الأحمر */
-        select.field-input,
-        select.field-input option {
-            color: #dc2626;
+        input[type="date"].field-control {
+            height: 46px;
+            padding: 8px 12px;
+            color-scheme: dark;
         }
 
-        /* تنسيق الطباعة لإخفاء الأزرار وجدول قاعدة البيانات */
+        /* أزرار شريط الأدوات بتصميم Pill حديث */
+        .btn-pill {
+            background-color: #111827;
+            color: #f8fafc;
+            border: 1px solid #334155;
+            border-radius: 9999px;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-pill:hover {
+            background-color: #273549;
+            border-color: #64748b;
+        }
+
+        .btn-pill:active {
+            transform: scale(0.98);
+        }
+
+        .btn-crimson-pill {
+            background-color: #dc2626;
+            color: #ffffff;
+            border: 1px solid #ef4444;
+            border-radius: 9999px;
+            box-shadow: 0 6px 18px -4px rgba(220, 38, 38, 0.45);
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+        }
+
+        .btn-crimson-pill:hover {
+            background-color: #b91c1c;
+            border-color: #f87171;
+        }
+
+        .btn-crimson-pill:active {
+            transform: scale(0.98);
+        }
+
+        .btn-exit-pill {
+            background-color: #1a1118;
+            color: #fca5a5;
+            border: 1px solid #7f1d1d;
+            border-radius: 9999px;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-exit-pill:hover {
+            background-color: #7f1d1d;
+            border-color: #dc2626;
+            color: #ffffff;
+        }
+
         @media print {
             .no-print {
                 display: none !important;
             }
             body {
                 background-color: #ffffff !important;
+                color: #111827 !important;
             }
-            .form-shell {
+            .form-card, .slate-header {
+                background-color: #ffffff !important;
+                color: #111827 !important;
                 box-shadow: none !important;
-                border: none !important;
-                max-width: 100% !important;
-                margin: 0 !important;
-                padding: 0 !important;
+                border: 1px solid #cbd5e1 !important;
             }
         }
     </style>
 </head>
-<body class="min-h-screen pb-14 text-slate-900">
+<body class="min-h-screen pb-14">
 
-    <!-- الشريط العلوي -->
-    <header class="header-banner w-full py-5 px-4 sm:px-8 shadow-md">
-        <div class="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-wide underline decoration-gray-300 underline-offset-8">
-                أستمارة رصد البيانات
-            </h1>
-
-            <!-- أزرار التحكم والإجراءات -->
-            <div class="no-print flex flex-wrap items-center gap-2 sm:gap-2.5">
-                <button type="button" id="openFixedListsBtn" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-list-check"></i>
-                    <span>إدارة القوائم الثابتة</span>
-                </button>
-                <button type="button" id="resetFormBtn" class="px-3.5 py-2 bg-gray-200 hover:bg-gray-300 text-slate-900 text-xs sm:text-sm font-bold rounded-lg shadow transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-rotate-right"></i>
-                    <span>تفريغ النموذج</span>
-                </button>
-                <button type="button" id="printFormBtn" class="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-print"></i>
-                    <span>طباعة الاستمارة</span>
-                </button>
-                <button type="button" id="exportExcelBtn" class="px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-excel"></i>
-                    <span>تصدير إلى إكسل</span>
-                </button>
-                <button type="button" id="exportPdfBtn" class="px-3.5 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-pdf"></i>
-                    <span>تصدير إلى PDF</span>
-                </button>
-                <button type="button" id="exportJsonBtn" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-export"></i>
-                    <span>تصدير البيانات (JSON)</span>
-                </button>
-                <button type="button" id="importJsonBtn" class="px-3.5 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-import"></i>
-                    <span>استيراد (JSON)</span>
-                </button>
-                <input type="file" id="importJsonFileInput" accept=".json,application/json" class="hidden">
-            </div>
-        </div>
-    </header>
-
-    <!-- شريط الإشعارات وتأكيد الحذف غير الحاجز -->
-    <div id="statusBanner" class="max-w-5xl mx-auto mt-4 px-4 hidden no-print" role="alert">
-        <div id="statusBannerContent" class="rounded-lg p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow">
-            <span id="statusBannerMessage"></span>
-            <div class="flex items-center gap-2" id="statusBannerActions">
-                <button type="button" id="closeBannerBtn" class="px-2.5 py-1 rounded bg-white/80 hover:bg-white text-slate-900 font-extrabold">
-                    ✕
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- نافذة إدارة القوائم الثابتة (الجهات وضباط القضايا) -->
-    <div id="fixedListsModal" class="fixed inset-0 bg-black/60 z-50 hidden no-print flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-xl p-5 sm:p-6 space-y-5 border border-slate-200">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-sliders text-slate-700"></i>
-                    <span>إدارة القوائم الثابتة (الجهات والضباط)</span>
-                </h2>
-                <button type="button" id="closeFixedListsBtn" class="text-slate-500 hover:text-slate-800 font-extrabold p-1">
-                    ✕
-                </button>
+    <!-- شاشة تسجيل الدخول (بدون إظهار بيانات الدخول على الصفحة) -->
+    <div id="loginOverlay" class="fixed inset-0 z-50 bg-[#090d16]/95 flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] w-full max-w-md rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 border border-[#334155]">
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 bg-[#dc2626]/15 border border-[#dc2626]/50 text-[#ef4444] rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-lg">
+                    <i class="fa-solid fa-tower-broadcast"></i>
+                </div>
+                <h2 class="text-2xl font-black text-white">أستمارة رصد البيانات</h2>
+                <p class="text-xs font-semibold text-slate-400">تسجيل الدخول للوصول إلى النظام والمزامنة السحابية</p>
             </div>
 
-            <!-- قسم الجهات الثابتة -->
-            <div class="space-y-2.5">
-                <label for="newAgencyInput" class="block text-xs sm:text-sm font-bold text-slate-800">
-                    إضافة جهة ثابتة جديدة:
-                </label>
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" id="newAgencyInput" placeholder="اكتب اسم الجهه..." class="field-input text-right text-sm min-h-[42px] py-2">
-                    <button type="button" id="addAgencyBtn" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition shrink-0">
-                        إضافة جهة
-                    </button>
-                </div>
-                <div id="fixedAgenciesContainer" class="flex flex-wrap gap-2 pt-1"></div>
-            </div>
-
-            <hr class="border-slate-200">
-
-            <!-- قسم ضباط القضايا الثابتين -->
-            <div class="space-y-2.5">
-                <label for="newOfficerInput" class="block text-xs sm:text-sm font-bold text-slate-800">
-                    إضافة ضابط قضية ثابت جديد:
-                </label>
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" id="newOfficerInput" placeholder="اكتب اسم ضابط القضيه..." class="field-input text-right text-sm min-h-[42px] py-2">
-                    <button type="button" id="addOfficerBtn" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow transition shrink-0">
-                        إضافة ضابط
-                    </button>
-                </div>
-                <div id="fixedOfficersContainer" class="flex flex-wrap gap-2 pt-1"></div>
-            </div>
-
-            <div class="border-t border-slate-200 pt-3 flex justify-end">
-                <button type="button" id="doneFixedListsBtn" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-lg transition">
-                    تم
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- نافذة اختيار نطاق تصدير PDF حسب حالة التعديل -->
-    <div id="pdfScopeModal" class="fixed inset-0 bg-black/60 z-50 hidden no-print flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-5 sm:p-6 space-y-5 border border-slate-200">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-file-pdf text-rose-700"></i>
-                    <span>تصدير PDF حسب حالة التعديل (هل تم التعديل)</span>
-                </h2>
-                <button type="button" id="closePdfScopeBtn" class="text-slate-500 hover:text-slate-800 font-extrabold p-1">
-                    ✕
-                </button>
-            </div>
-
-            <div class="space-y-2.5 text-right" id="pdfScopeOptions">
-                <label class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
-                    <div class="flex items-center gap-2.5">
-                        <input type="radio" name="pdfScopeOption" value="all" checked class="w-4 h-4 accent-slate-800 cursor-pointer">
-                        <span class="text-xs sm:text-sm font-extrabold text-slate-900">الكل (جميع السجلات المحفوظة)</span>
-                    </div>
-                    <span id="pdfCountAll" class="bg-slate-200 text-slate-900 text-xs font-extrabold px-2.5 py-1 rounded-full">0</span>
-                </label>
-
-                <label class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
-                    <div class="flex items-center gap-2.5">
-                        <input type="radio" name="pdfScopeOption" value="yes" class="w-4 h-4 accent-emerald-700 cursor-pointer">
-                        <span class="text-xs sm:text-sm font-extrabold text-slate-900">نعم (تم التعديل)</span>
-                    </div>
-                    <span id="pdfCountYes" class="bg-emerald-100 text-emerald-900 text-xs font-extrabold px-2.5 py-1 rounded-full">0</span>
-                </label>
-
-                <label class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
-                    <div class="flex items-center gap-2.5">
-                        <input type="radio" name="pdfScopeOption" value="no" class="w-4 h-4 accent-amber-700 cursor-pointer">
-                        <span class="text-xs sm:text-sm font-extrabold text-slate-900">لا (لم يتم التعديل)</span>
-                    </div>
-                    <span id="pdfCountNo" class="bg-amber-100 text-amber-900 text-xs font-extrabold px-2.5 py-1 rounded-full">0</span>
-                </label>
-
-                <label class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
-                    <div class="flex items-center gap-2.5">
-                        <input type="radio" name="pdfScopeOption" value="current_form" class="w-4 h-4 accent-blue-700 cursor-pointer">
-                        <span class="text-xs sm:text-sm font-extrabold text-slate-900">النموذج الحالي فقط</span>
-                    </div>
-                    <span id="pdfCurrentFormStatusBadge" class="bg-blue-100 text-blue-900 text-xs font-bold px-2.5 py-1 rounded-full">هل تم التعديل: -</span>
-                </label>
-            </div>
-
-            <div class="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-end gap-2.5">
-                <button type="button" id="cancelPdfScopeBtn" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-slate-900 text-xs sm:text-sm font-bold rounded-lg transition">
-                    إلغاء
-                </button>
-                <button type="button" id="confirmExportPdfBtn" class="px-5 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs sm:text-sm font-extrabold rounded-lg shadow transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-pdf"></i>
-                    <span>تأكيد وتصدير PDF</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- حاوية النموذج الرئيسية وجدول السجلات -->
-    <main class="max-w-5xl mx-auto mt-6 px-4">
-        <section class="form-shell bg-[#c0c0c0] p-4 sm:p-8 rounded-xl shadow-xl border border-gray-400">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-gray-400/80">
-                <h2 id="formModeHeading" class="text-lg sm:text-xl font-extrabold text-slate-900">
-                    إدخال سجل جديد
-                </h2>
-                <span id="editModeBadge" class="hidden bg-amber-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-xs">
-                    وضع التعديل نشط
-                </span>
-            </div>
-
-            <form id="monitoringForm" class="space-y-5" novalidate>
-
-                <!-- 1. اسم الجهه -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="agencyNameSelect" class="field-label">اسم الجهه</label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <select id="agencyNameSelect" aria-label="اختر اسم الجهه من القائمة" class="field-input cursor-pointer">
-                            <option value="" selected>-- اختر من القائمة --</option>
-                            <option value="شرطة محافظة خيبر">شرطة محافظة خيبر</option>
-                            <option value="مركز شرطة الثمد">مركز شرطة الثمد</option>
-                            <option value="مخفر شرطة الصلصله">مخفر شرطة الصلصله</option>
-                            <option value="مخفر شرطة العشاش">مخفر شرطة العشاش</option>
-                            <option value="مخفر شرطة اللحن">مخفر شرطة اللحن</option>
-                            <option value="مخفر شرطة المطاوي">مخفر شرطة المطاوي</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- 2. رقم القضيه -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="caseNumber" class="field-label">رقم القضيه</label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <input type="text" id="caseNumber" placeholder="أدخل رقم القضيه..." class="field-input" autocomplete="off">
-                    </div>
-                </div>
-
-                <!-- 3. التاريخ القضيه -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5 min-w-0">
-                        <label for="caseDate" class="field-label">التاريخ القضيه</label>
-                    </div>
-                    <div class="md:col-span-7 min-w-0 w-full max-w-full overflow-hidden rounded-[6px]">
-                        <input type="date" id="caseDate" class="field-input w-full min-w-0 max-w-full box-border">
-                    </div>
-                </div>
-
-                <!-- 4. حالة البلاغ -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="reportStatus" class="field-label">حالة البلاغ</label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <select id="reportStatus" class="field-input cursor-pointer">
-                            <option value="" selected>-- اختر حالة البلاغ --</option>
-                            <option value="متابعة بالمركز">متابعة بالمركز</option>
-                            <option value="إشعار النيابة العامة">إشعار النيابة العامة</option>
-                            <option value="إحالة إلى النيابة العامة">إحالة إلى النيابة العامة</option>
-                            <option value="بلاغ غير مكتمل">بلاغ غير مكتمل</option>
-                            <option value="بلاغ مغلق">بلاغ مغلق</option>
-                            <option value="إحالة إلى الإمارة">إحالة إلى الإمارة</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- 5. هل تفاصيل البلاغ صحيحه -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="detailsCorrect" class="field-label">هل تفاصيل البلاغ صحيحه</label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <select id="detailsCorrect" class="field-input cursor-pointer">
-                            <option value="" selected>-- اختر --</option>
-                            <option value="نعم">نعم</option>
-                            <option value="لا">لا</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- 6. هل تم اضافة المعلم -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="landmarkAdded" class="field-label">هل تم اضافة المعلم</label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <select id="landmarkAdded" class="field-input cursor-pointer">
-                            <option value="" selected>-- اختر --</option>
-                            <option value="نعم">نعم</option>
-                            <option value="لا">لا</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- 7. حالة الحادث -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="incidentStatus" class="field-label">حالة الحادث</label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <select id="incidentStatus" class="field-input cursor-pointer">
-                            <option value="" selected>-- اختر حالة الحادث --</option>
-                            <option value="معلوم">معلوم</option>
-                            <option value="مجهول">مجهول</option>
-                            <option value="معلوم وهارب">معلوم وهارب</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- 8. ضابط القضيه -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="caseOfficer" class="field-label">ضابط القضيه</label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <input type="text" id="caseOfficer" list="fixedOfficersDatalist" placeholder="اختر أو اكتب اسم ضابط القضيه..." class="field-input" autocomplete="off">
-                        <datalist id="fixedOfficersDatalist"></datalist>
-                    </div>
-                </div>
-
-                <!-- 9. هل تصنيف القضيه صحيح -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="classificationCorrect" class="field-label">هل تصنيف القضيه صحيح</label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <select id="classificationCorrect" class="field-input cursor-pointer">
-                            <option value="" selected>-- اختر --</option>
-                            <option value="نعم">نعم</option>
-                            <option value="لا">لا</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- 10. توضيح التصنيف الصحيح في حال كانت الاجابه لا -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="classificationClarification" class="field-label field-label-red">
-                            توضيح التصنيف الصحيح في حال كانت الاجابه لا
-                        </label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <textarea id="classificationClarification" rows="2" class="field-input resize-y text-right" placeholder="يتم تفعيله عند اختيار (لا)..." disabled></textarea>
-                    </div>
-                </div>
-
-                <!-- 11. الملاحظات المرصوده على الاجراءات والمرفقات -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="procedureNotes" class="field-label field-label-red">
-                            الملاحظات المرصوده على الاجراءات والمرفقات
-                        </label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <textarea id="procedureNotes" rows="3" class="field-input resize-y text-right" placeholder="أدخل الملاحظات المرصودة هنا..."></textarea>
-                    </div>
-                </div>
-
-                <!-- 12. هل تم التعديل -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
-                    <div class="md:col-span-5">
-                        <label for="isEdited" class="field-label">هل تم التعديل</label>
-                    </div>
-                    <div class="md:col-span-7">
-                        <select id="isEdited" class="field-input cursor-pointer">
-                            <option value="" selected>-- اختر --</option>
-                            <option value="نعم">نعم</option>
-                            <option value="لا">لا</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- أزرار الحفظ وإلغاء التعديل -->
-                <div class="pt-5 no-print flex flex-wrap items-center justify-center gap-3">
-                    <button type="submit" id="saveRecordBtn" class="px-7 py-3 bg-slate-800 hover:bg-slate-900 text-white text-sm font-extrabold rounded-lg shadow-md transition flex items-center gap-2">
-                        <i class="fa-solid fa-floppy-disk"></i>
-                        <span id="saveRecordBtnText">حفظ في قاعدة البيانات</span>
-                    </button>
-                    <button type="button" id="cancelEditBtn" class="hidden px-6 py-3 bg-rose-700 hover:bg-rose-800 text-white text-sm font-extrabold rounded-lg shadow-md transition flex items-center gap-2">
-                        <i class="fa-solid fa-xmark"></i>
-                        <span>إلغاء التعديل</span>
-                    </button>
-                </div>
-
-            </form>
-        </section>
-
-        <!-- قسم السجلات المحفوظة -->
-        <section class="form-shell bg-white mt-8 p-4 sm:p-6 rounded-xl shadow-xl border border-gray-300 no-print space-y-4">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <form id="loginForm" class="space-y-4" novalidate>
                 <div>
-                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                        <i class="fa-solid fa-database text-slate-700"></i>
-                        <span>السجلات المحفوظة (<span id="savedRecordsCount" class="text-blue-700">0</span>)</span>
+                    <label for="loginUsername" class="block text-xs font-extrabold text-slate-300 mb-1.5">اسم المستخدم</label>
+                    <div class="relative">
+                        <input
+                            type="text"
+                            id="loginUsername"
+                            placeholder="أدخل اسم المستخدم"
+                            autocomplete="username"
+                            class="w-full pl-3 pr-10 py-2.5 bg-[#0f172a] border border-[#334155] rounded-xl text-sm font-bold text-white placeholder-slate-500 focus:border-[#dc2626] outline-none"
+                        >
+                        <i class="fa-solid fa-user absolute right-3 top-3 text-slate-400"></i>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="loginPassword" class="block text-xs font-extrabold text-slate-300 mb-1.5">كلمة المرور</label>
+                    <div class="relative">
+                        <input
+                            type="password"
+                            id="loginPassword"
+                            placeholder="أدخل كلمة المرور"
+                            autocomplete="current-password"
+                            class="w-full pl-3 pr-10 py-2.5 bg-[#0f172a] border border-[#334155] rounded-xl text-sm font-bold text-white placeholder-slate-500 focus:border-[#dc2626] outline-none"
+                        >
+                        <i class="fa-solid fa-lock absolute right-3 top-3 text-slate-400"></i>
+                    </div>
+                </div>
+
+                <div id="loginError" class="hidden text-center text-xs font-extrabold text-red-200 bg-[#7f1d1d]/40 p-2.5 rounded-xl border border-[#dc2626]">
+                    اسم المستخدم أو كلمة المرور غير صحيحة.
+                </div>
+
+                <button
+                    type="submit"
+                    id="loginSubmitBtn"
+                    class="w-full py-3 btn-crimson-pill font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>دخول</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- واجهة التطبيق الرئيسية -->
+    <div id="appContainer" class="hidden">
+        <!-- البطاقة العلوية والأزرار -->
+        <div class="max-w-6xl mx-auto pt-4 px-4">
+            <header class="slate-header w-full py-6 px-5 sm:px-8 shadow-2xl">
+                <div class="flex flex-col gap-5">
+                    <div class="flex items-center justify-between gap-3">
+                        <h1 class="text-2xl sm:text-3xl font-black text-white tracking-wide">
+                            أستمارة رصد البيانات
+                        </h1>
+                        <div class="w-12 h-12 rounded-2xl bg-[#dc2626]/20 border border-[#dc2626]/50 flex items-center justify-center text-xl text-[#f87171] shrink-0">
+                            <i class="fa-solid fa-tower-broadcast"></i>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span id="cloudStatusBadge" class="inline-flex items-center gap-2 bg-[#111827] border border-[#334155] text-slate-100 text-xs sm:text-sm font-extrabold px-4 py-1.5 rounded-full shadow">
+                            <span id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-[#dc2626]"></span>
+                            <span id="cloudStatusText">جاري الاتصال بالسحاب...</span>
+                        </span>
+                    </div>
+
+                    <!-- شريط أزرار Pill -->
+                    <div class="no-print flex flex-wrap items-center gap-2.5">
+                        <button type="button" id="openFixedListsBtn" class="btn-crimson-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-list-check"></i>
+                            <span>إدارة القوائم الثابتة</span>
+                        </button>
+                        <button type="button" id="resetFormBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-rotate-right"></i>
+                            <span>تفريغ النموذج</span>
+                        </button>
+                        <button type="button" id="printFormBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-print"></i>
+                            <span>طباعة</span>
+                        </button>
+                        <button type="button" id="exportExcelBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>تصدير XLSX</span>
+                        </button>
+                        <button type="button" id="exportPdfBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-file-pdf"></i>
+                            <span>تصدير PDF</span>
+                        </button>
+                        <button type="button" id="exportJsonBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-file-export"></i>
+                            <span>تصدير JSON</span>
+                        </button>
+                        <button type="button" id="importJsonBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-file-import"></i>
+                            <span>استيراد JSON</span>
+                        </button>
+                        <input type="file" id="importJsonFileInput" accept=".json,application/json" class="hidden">
+                        <button type="button" id="logoutBtn" class="btn-exit-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-power-off"></i>
+                            <span>خروج</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+        </div>
+
+        <!-- شريط الإشعارات والتنبيهات -->
+        <div id="statusBanner" class="max-w-6xl mx-auto mt-4 px-4 hidden no-print" role="alert">
+            <div id="statusBannerContent" class="rounded-2xl p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow-lg">
+                <span id="statusBannerMessage"></span>
+                <div class="flex items-center gap-2" id="statusBannerActions">
+                    <button type="button" id="closeBannerBtn" class="px-2.5 py-1 rounded-full bg-[#111827] hover:bg-[#1e293b] border border-[#334155] text-white font-extrabold cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة إدارة القوائم الثابتة -->
+        <div id="fixedListsModal" class="fixed inset-0 bg-[#090d16]/85 z-50 hidden no-print flex items-center justify-center p-4">
+            <div class="bg-[#1e293b] text-slate-100 rounded-2xl shadow-2xl w-full max-w-2xl p-5 sm:p-6 space-y-5 border border-[#334155] max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-[#334155] pb-3">
+                    <h2 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-[#ef4444]"></i>
+                        <span>إدارة القوائم الثابتة</span>
                     </h2>
-                    <p class="text-xs text-slate-500 mt-0.5">إدارة وتعديل وحذف وتصدير السجلات المخزنة محلياً في المتصفح</p>
+                    <button type="button" id="closeFixedListsBtn" class="text-slate-400 hover:text-white font-extrabold p-1 cursor-pointer">
+                        ✕
+                    </button>
                 </div>
 
-                <div class="w-full md:w-72">
-                    <label for="searchRecordsInput" class="sr-only">بحث في السجلات</label>
-                    <input type="text" id="searchRecordsInput" placeholder="بحث بالجهة أو رقم القضية أو الضابط..." class="field-input text-right text-sm min-h-[40px] py-2">
+                <!-- إدارة اسم الجهه -->
+                <div class="space-y-2">
+                    <label for="newEntityInput" class="block text-xs sm:text-sm font-extrabold text-slate-200">
+                        إضافة اسم الجهه:
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="newEntityInput" placeholder="أدخل اسم الجهه..." class="field-control text-sm min-h-[42px] py-2">
+                        <button type="button" id="addEntityBtn" class="btn-crimson-pill px-5 py-2 text-xs sm:text-sm font-bold shrink-0 cursor-pointer">
+                            إضافة
+                        </button>
+                    </div>
+                    <div id="fixedEntitiesContainer" class="flex flex-wrap gap-2 pt-1"></div>
+                </div>
+
+                <hr class="border-[#334155]">
+
+                <!-- إدارة حالة البلاغ -->
+                <div class="space-y-2">
+                    <label for="newReportStatusInput" class="block text-xs sm:text-sm font-extrabold text-slate-200">
+                        إضافة حالة البلاغ:
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="newReportStatusInput" placeholder="أدخل حالة البلاغ..." class="field-control text-sm min-h-[42px] py-2">
+                        <button type="button" id="addReportStatusBtn" class="btn-crimson-pill px-5 py-2 text-xs sm:text-sm font-bold shrink-0 cursor-pointer">
+                            إضافة
+                        </button>
+                    </div>
+                    <div id="fixedReportStatusesContainer" class="flex flex-wrap gap-2 pt-1"></div>
+                </div>
+
+                <hr class="border-[#334155]">
+
+                <!-- إدارة حالة الحادث -->
+                <div class="space-y-2">
+                    <label for="newIncidentStatusInput" class="block text-xs sm:text-sm font-extrabold text-slate-200">
+                        إضافة حالة الحادث:
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="newIncidentStatusInput" placeholder="أدخل حالة الحادث..." class="field-control text-sm min-h-[42px] py-2">
+                        <button type="button" id="addIncidentStatusBtn" class="btn-crimson-pill px-5 py-2 text-xs sm:text-sm font-bold shrink-0 cursor-pointer">
+                            إضافة
+                        </button>
+                    </div>
+                    <div id="fixedIncidentStatusesContainer" class="flex flex-wrap gap-2 pt-1"></div>
+                </div>
+
+                <div class="border-t border-[#334155] pt-3 flex justify-end">
+                    <button type="button" id="doneFixedListsBtn" class="btn-pill px-6 py-2 text-xs sm:text-sm font-extrabold cursor-pointer">
+                        تم
+                    </button>
                 </div>
             </div>
+        </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-xs sm:text-sm text-right border-collapse border border-slate-200">
-                    <thead>
-                        <tr class="bg-slate-100 text-slate-800 font-extrabold">
-                            <th class="border border-slate-200 p-2.5">#</th>
-                            <th class="border border-slate-200 p-2.5">اسم الجهه</th>
-                            <th class="border border-slate-200 p-2.5">رقم القضيه</th>
-                            <th class="border border-slate-200 p-2.5">التاريخ القضيه</th>
-                            <th class="border border-slate-200 p-2.5">حالة البلاغ</th>
-                            <th class="border border-slate-200 p-2.5">حالة الحادث</th>
-                            <th class="border border-slate-200 p-2.5">ضابط القضيه</th>
-                            <th class="border border-slate-200 p-2.5 text-center">الإجراءات</th>
-                        </tr>
-                    </thead>
-                    <tbody id="recordsTableBody">
-                        <!-- يتم تعبئة الصفوف ديناميكياً -->
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    </main>
+        <!-- النموذج الرئيسي (12 حقلاً بالترتيب المعتمد) -->
+        <main class="max-w-6xl mx-auto mt-5 px-4 space-y-8">
+            <section class="form-card p-5 sm:p-8 rounded-2xl shadow-xl max-w-full overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-[#334155]">
+                    <h2 id="formModeHeading" class="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+                        <span class="w-2.5 h-6 rounded-full bg-[#dc2626] inline-block"></span>
+                        <span>إدخال سجل جديد</span>
+                    </h2>
+                    <span id="editModeBadge" class="hidden bg-[#dc2626]/20 border border-[#dc2626] text-[#fca5a5] text-xs font-extrabold px-3.5 py-1 rounded-full">
+                        وضع التعديل نشط
+                    </span>
+                </div>
 
-    <!-- الشيفرة البرمجية الكاملة لإدارة النموذج والقوائم والسجلات والتصدير -->
+                <form id="monitoringForm" class="space-y-4" novalidate>
+
+                    <!-- 1. اسم الجهه -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="entitySelect" class="field-label-box">اسم الجهه</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <select id="entitySelect" class="field-control cursor-pointer">
+                                <option value="">-- اختر اسم الجهه --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 2. رقم القضيه -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="caseNumberInput" class="field-label-box">رقم القضيه</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <input type="text" id="caseNumberInput" placeholder="أدخل رقم القضيه..." class="field-control" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <!-- 3. التاريخ القضيه -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="caseDateInput" class="field-label-box">التاريخ القضيه</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <input type="date" id="caseDateInput" class="field-control">
+                        </div>
+                    </div>
+
+                    <!-- 4. حالة البلاغ -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="reportStatusSelect" class="field-label-box">حالة البلاغ</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <select id="reportStatusSelect" class="field-control cursor-pointer">
+                                <option value="">-- اختر حالة البلاغ --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 5. هل تفاصيل البلاغ صحيحه -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="reportDetailsCorrectSelect" class="field-label-box">هل تفاصيل البلاغ صحيحه</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <select id="reportDetailsCorrectSelect" class="field-control cursor-pointer">
+                                <option value="">-- اختر --</option>
+                                <option value="نعم">نعم</option>
+                                <option value="لا">لا</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 6. هل تم اضافة المعلم -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="landmarkAddedSelect" class="field-label-box">هل تم اضافة المعلم</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <select id="landmarkAddedSelect" class="field-control cursor-pointer">
+                                <option value="">-- اختر --</option>
+                                <option value="نعم">نعم</option>
+                                <option value="لا">لا</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 7. حالة الحادث -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="incidentStatusSelect" class="field-label-box">حالة الحادث</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <select id="incidentStatusSelect" class="field-control cursor-pointer">
+                                <option value="">-- اختر حالة الحادث --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 8. ضابط القضيه -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="caseOfficerInput" class="field-label-box">ضابط القضيه</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <input type="text" id="caseOfficerInput" placeholder="أدخل اسم ضابط القضيه..." class="field-control" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <!-- 9. هل تصنيف القضيه صحيح -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="caseClassificationCorrectSelect" class="field-label-box">هل تصنيف القضيه صحيح</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <select id="caseClassificationCorrectSelect" class="field-control cursor-pointer">
+                                <option value="">-- اختر --</option>
+                                <option value="نعم">نعم</option>
+                                <option value="لا">لا</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 10. توضيح التصنيف الصحيح في حال كانت الاجابه لا -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="classificationClarificationInput" class="field-label-box accent-crimson-text">توضيح التصنيف الصحيح في حال كانت الاجابه لا</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <input
+                                type="text"
+                                id="classificationClarificationInput"
+                                placeholder="يتم تفعيله وطلبه عند اختيار (لا) فقط..."
+                                class="field-control"
+                                autocomplete="off"
+                                disabled
+                            >
+                        </div>
+                    </div>
+
+                    <!-- 11. الملاحظات المرصوده على الاجراءات والمرفقات -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-start">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="observedNotesInput" class="field-label-box accent-crimson-text">الملاحظات المرصوده على الاجراءات والمرفقات</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <textarea id="observedNotesInput" rows="3" class="field-control resize-y" placeholder="أدخل الملاحظات المرصوده على الاجراءات والمرفقات..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 12. هل تم التعديل -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
+                        <div class="md:col-span-5 min-w-0">
+                            <label for="editedSelect" class="field-label-box">هل تم التعديل</label>
+                        </div>
+                        <div class="md:col-span-7 min-w-0">
+                            <select id="editedSelect" class="field-control cursor-pointer">
+                                <option value="">-- اختر --</option>
+                                <option value="نعم">نعم</option>
+                                <option value="لا">لا</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- أزرار الحفظ والإلغاء -->
+                    <div class="pt-5 no-print flex flex-wrap items-center justify-center gap-3">
+                        <button type="submit" id="saveRecordBtn" class="btn-crimson-pill px-8 py-3 text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span id="saveRecordBtnText">حفظ السجل</span>
+                        </button>
+                        <button type="button" id="cancelEditBtn" class="hidden btn-exit-pill px-6 py-3 text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-xmark"></i>
+                            <span>إلغاء التعديل</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- جدول السجلات التفاعلي -->
+            <section id="recordsSection" class="form-card p-5 sm:p-6 rounded-2xl shadow-xl space-y-4 max-w-full">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#334155] pb-4">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+                            <i class="fa-solid fa-table-list text-[#ef4444]"></i>
+                            <span>السجلات المرصودة (<span id="savedRecordsCount" class="text-[#fca5a5]">0</span>)</span>
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">مزامنة فورية عبر Firebase Firestore مع احتياط تلقائي عبر localStorage</p>
+                    </div>
+
+                    <div class="no-print flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+                        <input
+                            type="text"
+                            id="searchRecordsInput"
+                            placeholder="بحث مباشر في السجلات..."
+                            class="field-control text-sm min-h-[40px] py-2 w-full sm:w-64"
+                        >
+                        <select id="filterEntitySelect" aria-label="تصفية حسب اسم الجهه" class="field-control text-sm min-h-[40px] py-2 w-full sm:w-48 cursor-pointer">
+                            <option value="">كل الجهات</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs sm:text-sm text-right border-collapse border border-[#334155]">
+                        <thead>
+                            <tr class="bg-[#111827] text-white font-extrabold">
+                                <th class="border border-[#334155] p-2.5">#</th>
+                                <th class="border border-[#334155] p-2.5">اسم الجهه</th>
+                                <th class="border border-[#334155] p-2.5">رقم القضيه</th>
+                                <th class="border border-[#334155] p-2.5">التاريخ القضيه</th>
+                                <th class="border border-[#334155] p-2.5">حالة البلاغ</th>
+                                <th class="border border-[#334155] p-2.5">حالة الحادث</th>
+                                <th class="border border-[#334155] p-2.5">ضابط القضيه</th>
+                                <th class="border border-[#334155] p-2.5">هل تصنيف القضيه صحيح</th>
+                                <th class="border border-[#334155] p-2.5">هل تم التعديل</th>
+                                <th class="border border-[#334155] p-2.5 no-print text-center">الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- سكربت التطبيق الأساسي -->
     <script>
         (function () {
             'use strict';
 
-            // مفاتيح التخزين المحلي في المتصفح
-            const STORAGE_KEYS = {
-                AGENCIES: 'audit_monitoring_fixed_agencies_v1',
-                OFFICERS: 'audit_monitoring_fixed_officers_v1',
-                RECORDS: 'audit_monitoring_records_v1'
-            };
+            const AUTH_SESSION_KEY = 'dataMonitoringForm_sessionLoggedIn_v6';
+            const LOCAL_RECORDS_KEY = 'dataMonitoringForm_records_v6';
+            const LOCAL_LISTS_KEY = 'dataMonitoringForm_fixedLists_v6';
+            const FIRESTORE_COLLECTION_NAME = 'monitoring_records';
 
-            // الجهات الست الثابتة الافتراضية لحقل "اسم الجهه"
-            const DEFAULT_AGENCIES = [
-                'شرطة محافظة خيبر',
-                'مركز شرطة الثمد',
-                'مخفر شرطة الصلصله',
-                'مخفر شرطة العشاش',
-                'مخفر شرطة اللحن',
-                'مخفر شرطة المطاوي'
+            const VALID_USERNAME = 'admin';
+            const VALID_PASSWORD_PARTS = ['1409', '1409'];
+
+            const DEFAULT_ENTITIES = [
+                'المدينة المنورة',
+                'خيبر',
+                'ثمود',
+                'العلا',
+                'ينبع',
+                'بدر',
+                'الحناكية',
+                'المهد',
+                'وادي الفرع'
             ];
 
-            const DEFAULT_OFFICERS = [];
+            const DEFAULT_REPORT_STATUSES = [
+                'جديد',
+                'تحت المعالجة',
+                'مكتمل',
+                'مغلق'
+            ];
 
-            let fixedAgencies = [];
-            let fixedOfficers = [];
+            const DEFAULT_INCIDENT_STATUSES = [
+                'قائم',
+                'تحت المتابعة',
+                'معالج',
+                'منتهي'
+            ];
+
+            const SAMPLE_PREVIEW_RECORDS = [
+                {
+                    id: 'SAMPLE-4001',
+                    entityName: 'خيبر',
+                    caseNumber: 'CASE-2026-4001',
+                    caseDate: '2026-12-01',
+                    reportStatus: 'تحت المعالجة',
+                    reportDetailsCorrect: 'نعم',
+                    landmarkAdded: 'نعم',
+                    incidentStatus: 'تحت المتابعة',
+                    caseOfficer: 'ملازم / سالم الحربي',
+                    caseClassificationCorrect: 'لا',
+                    classificationClarification: 'تصحيح تصنيف القضية وفق الضوابط المعتمدة',
+                    observedNotes: 'تم التحقق من المرفقات وإرفاق التوضيح اللازم',
+                    edited: 'نعم',
+                    savedAt: '2026-12-01T08:00:00.000Z'
+                },
+                {
+                    id: 'SAMPLE-4002',
+                    entityName: 'ثمود',
+                    caseNumber: 'CASE-2026-4002',
+                    caseDate: '2026-12-01',
+                    reportStatus: 'مكتمل',
+                    reportDetailsCorrect: 'نعم',
+                    landmarkAdded: 'نعم',
+                    incidentStatus: 'معالج',
+                    caseOfficer: 'نقيب / فهد العنزي',
+                    caseClassificationCorrect: 'نعم',
+                    classificationClarification: '',
+                    observedNotes: 'جميع البيانات والمرفقات مطابقة',
+                    edited: 'لا',
+                    savedAt: '2026-12-01T09:30:00.000Z'
+                }
+            ];
+
+            const FIREBASE_CONFIG = {
+                apiKey: 'AIzaSyABSo9xSWwA0NrJMfvmhgeuQEcvd3Xa0VA',
+                authDomain: 'data-app-f8456.firebaseapp.com',
+                projectId: 'data-app-f8456',
+                storageBucket: 'data-app-f8456.firebasestorage.app',
+                messagingSenderId: '858478746261',
+                appId: '1:858478746261:web:c7462e2e1c55c1ad2f599c',
+                measurementId: 'G-XDMLZL8RF8'
+            };
+
+            let customEntities = [];
+            let customReportStatuses = [];
+            let customIncidentStatuses = [];
             let savedRecords = [];
+            let hasReceivedCloudSnapshot = false;
             let activeEditId = null;
             let pendingDeleteId = null;
+            let cloudBridge = null;
 
-            // قراءة مصفوفة بأمان من localStorage
-            function readStorageArray(key, fallback) {
-                try {
-                    const raw = localStorage.getItem(key);
-                    if (!raw) return fallback.slice();
-                    const parsed = JSON.parse(raw);
-                    return Array.isArray(parsed) ? parsed : fallback.slice();
-                } catch (err) {
-                    return fallback.slice();
-                }
+            function getExpectedPassword() {
+                return VALID_PASSWORD_PARTS.join('');
             }
 
-            // حفظ مصفوفة بأمان في localStorage
-            function writeStorageArray(key, value) {
-                try {
-                    localStorage.setItem(key, JSON.stringify(value));
-                    return true;
-                } catch (err) {
-                    showNotification('تعذر حفظ البيانات في التخزين المحلي للمتصفح.', 'error');
-                    return false;
-                }
-            }
-
-            // تعقيم النصوص قبل حقنها في HTML
             function escapeHtml(value) {
                 return String(value ?? '')
                     .replace(/&/g, '&amp;')
@@ -583,32 +709,50 @@
                     .replace(/'/g, '&#39;');
             }
 
-            // عرض إشعار علوي غير حاجز مع دعم زر تأكيد الحذف
+            function updateCloudBadge(state, labelText) {
+                const badge = document.getElementById('cloudStatusBadge');
+                const dot = document.getElementById('cloudStatusDot');
+                const text = document.getElementById('cloudStatusText');
+                if (!badge || !dot || !text) return;
+
+                text.textContent = labelText;
+                if (state === 'online') {
+                    badge.className = 'inline-flex items-center gap-2 bg-[#111827] border border-[#dc2626]/70 text-white text-xs sm:text-sm font-extrabold px-4 py-1.5 rounded-full shadow';
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-[#ef4444] animate-pulse';
+                } else if (state === 'offline') {
+                    badge.className = 'inline-flex items-center gap-2 bg-[#111827] border border-[#334155] text-slate-300 text-xs sm:text-sm font-extrabold px-4 py-1.5 rounded-full shadow';
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+                } else {
+                    badge.className = 'inline-flex items-center gap-2 bg-[#111827] border border-[#334155] text-slate-200 text-xs sm:text-sm font-extrabold px-4 py-1.5 rounded-full shadow';
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-[#dc2626] animate-pulse';
+                }
+            }
+
             function showNotification(message, type = 'info', includeDeleteConfirm = false) {
                 const banner = document.getElementById('statusBanner');
                 const content = document.getElementById('statusBannerContent');
                 const msgEl = document.getElementById('statusBannerMessage');
                 const actionsEl = document.getElementById('statusBannerActions');
+                if (!banner || !content || !msgEl || !actionsEl) return;
 
                 msgEl.textContent = message;
 
-                let palette = 'bg-sky-100 text-sky-950 border border-sky-300';
+                let palette = 'bg-[#1e293b] text-slate-100 border border-[#334155]';
                 if (type === 'success') {
-                    palette = 'bg-emerald-100 text-emerald-950 border border-emerald-300';
+                    palette = 'bg-[#111827] text-white border border-emerald-500/60';
                 } else if (type === 'warning') {
-                    palette = 'bg-amber-100 text-amber-950 border border-amber-300';
+                    palette = 'bg-[#1e293b] text-amber-200 border border-amber-500/60';
                 } else if (type === 'error') {
-                    palette = 'bg-rose-100 text-rose-950 border border-rose-300';
+                    palette = 'bg-[#1f141c] text-red-200 border border-[#dc2626]';
                 }
 
-                content.className = `rounded-lg p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow ${palette}`;
+                content.className = `rounded-2xl p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow-lg ${palette}`;
                 actionsEl.innerHTML = '';
 
                 if (includeDeleteConfirm) {
                     const confirmBtn = document.createElement('button');
                     confirmBtn.type = 'button';
-                    confirmBtn.id = 'confirmDeleteBtn';
-                    confirmBtn.className = 'px-3 py-1 rounded bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold transition';
+                    confirmBtn.className = 'px-3.5 py-1 rounded-full bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-extrabold transition cursor-pointer';
                     confirmBtn.textContent = 'تأكيد الحذف';
                     confirmBtn.addEventListener('click', executeDeleteRecord);
                     actionsEl.appendChild(confirmBtn);
@@ -616,8 +760,7 @@
 
                 const closeBtn = document.createElement('button');
                 closeBtn.type = 'button';
-                closeBtn.id = 'closeBannerBtn';
-                closeBtn.className = 'px-2.5 py-1 rounded bg-white/80 hover:bg-white text-slate-900 font-extrabold transition';
+                closeBtn.className = 'px-2.5 py-1 rounded-full bg-[#111827] hover:bg-[#1e293b] border border-[#334155] text-white font-extrabold transition cursor-pointer';
                 closeBtn.textContent = '✕';
                 closeBtn.addEventListener('click', hideNotification);
                 actionsEl.appendChild(closeBtn);
@@ -627,379 +770,404 @@
 
             function hideNotification() {
                 pendingDeleteId = null;
-                document.getElementById('statusBanner').classList.add('hidden');
+                const banner = document.getElementById('statusBanner');
+                if (banner) banner.classList.add('hidden');
             }
 
-            // مزامنة خيارات قائمة "اسم الجهه" مع الجهات الست الثابتة والجهات المضافة في الإدارة
-            function syncAgencyDropdownOptions() {
-                const selectEl = document.getElementById('agencyNameSelect');
-                if (!selectEl) return;
-
-                const currentVal = selectEl.value;
-                const mergedAgencies = [];
-                DEFAULT_AGENCIES.concat(fixedAgencies).forEach(item => {
-                    const clean = String(item || '').trim();
-                    if (clean && !mergedAgencies.includes(clean)) {
-                        mergedAgencies.push(clean);
-                    }
-                });
-
-                selectEl.innerHTML = '<option value="">-- اختر من القائمة --</option>' +
-                    mergedAgencies.map(agency => `<option value="${escapeHtml(agency)}">${escapeHtml(agency)}</option>`).join('');
-
-                if (currentVal) {
-                    setSelectedAgencyName(currentVal);
-                } else {
-                    selectEl.value = '';
+            // التخزين المحلي الاحتياطي
+            function loadLocalLists() {
+                try {
+                    const raw = localStorage.getItem(LOCAL_LISTS_KEY);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.entities)) customEntities = parsed.entities;
+                    if (Array.isArray(parsed.reportStatuses)) customReportStatuses = parsed.reportStatuses;
+                    if (Array.isArray(parsed.incidentStatuses)) customIncidentStatuses = parsed.incidentStatuses;
+                } catch (err) {
+                    console.warn('تعذر قراءة القوائم محلياً:', err);
                 }
             }
 
-            // تحديث قوائم الإكمال التلقائي لضباط القضايا ومزامنة قائمة الجهات
-            function renderDatalists() {
-                syncAgencyDropdownOptions();
+            function saveLocalLists() {
+                try {
+                    localStorage.setItem(LOCAL_LISTS_KEY, JSON.stringify({
+                        entities: customEntities,
+                        reportStatuses: customReportStatuses,
+                        incidentStatuses: customIncidentStatuses
+                    }));
+                } catch (err) {
+                    console.warn('تعذر حفظ القوائم محلياً:', err);
+                }
+            }
 
-                const officersDatalist = document.getElementById('fixedOfficersDatalist');
-                officersDatalist.innerHTML = fixedOfficers
-                    .map(officer => `<option value="${escapeHtml(officer)}"></option>`)
+            function loadLocalRecords() {
+                try {
+                    const raw = localStorage.getItem(LOCAL_RECORDS_KEY);
+                    if (raw !== null) {
+                        const parsed = JSON.parse(raw);
+                        savedRecords = Array.isArray(parsed) ? parsed : [];
+                        return;
+                    }
+                } catch (err) {
+                    savedRecords = [];
+                }
+
+                if (!hasReceivedCloudSnapshot && savedRecords.length === 0) {
+                    savedRecords = SAMPLE_PREVIEW_RECORDS.map(item => ({ ...item }));
+                    saveLocalRecords();
+                }
+            }
+
+            function saveLocalRecords() {
+                try {
+                    localStorage.setItem(LOCAL_RECORDS_KEY, JSON.stringify(savedRecords));
+                } catch (err) {
+                    console.warn('تعذر حفظ السجلات محلياً:', err);
+                }
+            }
+
+            function getMergedEntities() {
+                return Array.from(new Set([...DEFAULT_ENTITIES, ...customEntities]));
+            }
+
+            function getMergedReportStatuses() {
+                return Array.from(new Set([...DEFAULT_REPORT_STATUSES, ...customReportStatuses]));
+            }
+
+            function getMergedIncidentStatuses() {
+                return Array.from(new Set([...DEFAULT_INCIDENT_STATUSES, ...customIncidentStatuses]));
+            }
+
+            function renderDropdowns() {
+                const entitySelect = document.getElementById('entitySelect');
+                if (entitySelect) {
+                    const prev = entitySelect.value;
+                    const items = getMergedEntities();
+                    entitySelect.innerHTML =
+                        '<option value="">-- اختر اسم الجهه --</option>' +
+                        items.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');
+                    if (items.includes(prev)) entitySelect.value = prev;
+                }
+
+                const filterEntitySelect = document.getElementById('filterEntitySelect');
+                if (filterEntitySelect) {
+                    const prevFilter = filterEntitySelect.value;
+                    const items = getMergedEntities();
+                    filterEntitySelect.innerHTML =
+                        '<option value="">كل الجهات</option>' +
+                        items.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');
+                    if (items.includes(prevFilter)) filterEntitySelect.value = prevFilter;
+                }
+
+                const reportStatusSelect = document.getElementById('reportStatusSelect');
+                if (reportStatusSelect) {
+                    const prevStatus = reportStatusSelect.value;
+                    const items = getMergedReportStatuses();
+                    reportStatusSelect.innerHTML =
+                        '<option value="">-- اختر حالة البلاغ --</option>' +
+                        items.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+                    if (items.includes(prevStatus)) reportStatusSelect.value = prevStatus;
+                }
+
+                const incidentStatusSelect = document.getElementById('incidentStatusSelect');
+                if (incidentStatusSelect) {
+                    const prevIncident = incidentStatusSelect.value;
+                    const items = getMergedIncidentStatuses();
+                    incidentStatusSelect.innerHTML =
+                        '<option value="">-- اختر حالة الحادث --</option>' +
+                        items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
+                    if (items.includes(prevIncident)) incidentStatusSelect.value = prevIncident;
+                }
+            }
+
+            function renderChips(containerId, mergedItems, customArray, attrName, btnClass) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                container.innerHTML = mergedItems
+                    .map(item => {
+                        const idx = customArray.indexOf(item);
+                        const delBtn = idx !== -1
+                            ? `<button type="button" data-${attrName}-idx="${idx}" class="${btnClass} text-red-300 hover:text-white font-black cursor-pointer">✕</button>`
+                            : '';
+                        return `<span class="inline-flex items-center gap-1.5 bg-[#111827] border border-[#334155] text-slate-100 px-3 py-1 rounded-full text-xs font-bold">${escapeHtml(item)} ${delBtn}</span>`;
+                    })
                     .join('');
             }
 
-            // رسم شرائح الجهات والضباط داخل نافذة إدارة القوائم الثابتة
             function renderFixedListsModalChips() {
-                const agenciesContainer = document.getElementById('fixedAgenciesContainer');
-                const officersContainer = document.getElementById('fixedOfficersContainer');
+                renderChips('fixedEntitiesContainer', getMergedEntities(), customEntities, 'ent', 'del-ent-btn');
+                renderChips('fixedReportStatusesContainer', getMergedReportStatuses(), customReportStatuses, 'rst', 'del-rst-btn');
+                renderChips('fixedIncidentStatusesContainer', getMergedIncidentStatuses(), customIncidentStatuses, 'ist', 'del-ist-btn');
 
-                const combinedAgencies = [];
-                DEFAULT_AGENCIES.concat(fixedAgencies).forEach(item => {
-                    const clean = String(item || '').trim();
-                    if (clean && !combinedAgencies.includes(clean)) {
-                        combinedAgencies.push(clean);
+                document.querySelectorAll('.del-ent-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        customEntities.splice(Number(btn.getAttribute('data-ent-idx')), 1);
+                        persistFixedLists();
+                    });
+                });
+
+                document.querySelectorAll('.del-rst-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        customReportStatuses.splice(Number(btn.getAttribute('data-rst-idx')), 1);
+                        persistFixedLists();
+                    });
+                });
+
+                document.querySelectorAll('.del-ist-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        customIncidentStatuses.splice(Number(btn.getAttribute('data-ist-idx')), 1);
+                        persistFixedLists();
+                    });
+                });
+            }
+
+            async function persistFixedLists() {
+                saveLocalLists();
+                renderDropdowns();
+                renderFixedListsModalChips();
+
+                if (cloudBridge && typeof cloudBridge.saveLists === 'function') {
+                    try {
+                        await cloudBridge.saveLists({
+                            entities: customEntities,
+                            reportStatuses: customReportStatuses,
+                            incidentStatuses: customIncidentStatuses
+                        });
+                    } catch (err) {
+                        console.warn('تعذر مزامنة القوائم الثابتة سحابياً:', err);
                     }
-                });
-
-                if (combinedAgencies.length === 0) {
-                    agenciesContainer.innerHTML = '<span class="text-xs text-slate-400">لا توجد جهات ثابتة مضافة حالياً.</span>';
-                } else {
-                    agenciesContainer.innerHTML = combinedAgencies
-                        .map(agency => {
-                            const customIndex = fixedAgencies.indexOf(agency);
-                            const deleteActionHtml = customIndex !== -1
-                                ? `<button type="button" data-agency-index="${customIndex}" class="delete-agency-btn text-rose-600 hover:text-rose-800 font-extrabold" title="حذف الجهة">✕</button>`
-                                : '';
-                            return `
-                                <span class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-md">
-                                    <span>${escapeHtml(agency)}</span>
-                                    ${deleteActionHtml}
-                                </span>
-                            `;
-                        })
-                        .join('');
                 }
-
-                if (fixedOfficers.length === 0) {
-                    officersContainer.innerHTML = '<span class="text-xs text-slate-400">لا يوجد ضباط ثابتون مضافون حالياً.</span>';
-                } else {
-                    officersContainer.innerHTML = fixedOfficers
-                        .map((officer, idx) => `
-                            <span class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-md">
-                                <span>${escapeHtml(officer)}</span>
-                                <button type="button" data-officer-index="${idx}" class="delete-officer-btn text-rose-600 hover:text-rose-800 font-extrabold" title="حذف الضابط">✕</button>
-                            </span>
-                        `)
-                        .join('');
-                }
-
-                agenciesContainer.querySelectorAll('.delete-agency-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        const index = Number(btn.getAttribute('data-agency-index'));
-                        fixedAgencies.splice(index, 1);
-                        writeStorageArray(STORAGE_KEYS.AGENCIES, fixedAgencies);
-                        renderDatalists();
-                        renderFixedListsModalChips();
-                    });
-                });
-
-                officersContainer.querySelectorAll('.delete-officer-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        const index = Number(btn.getAttribute('data-officer-index'));
-                        fixedOfficers.splice(index, 1);
-                        writeStorageArray(STORAGE_KEYS.OFFICERS, fixedOfficers);
-                        renderDatalists();
-                        renderFixedListsModalChips();
-                    });
-                });
             }
 
-            function openFixedListsModal() {
-                renderFixedListsModalChips();
-                document.getElementById('fixedListsModal').classList.remove('hidden');
-                document.getElementById('newAgencyInput').focus();
-            }
-
-            function closeFixedListsModal() {
-                document.getElementById('fixedListsModal').classList.add('hidden');
-            }
-
-            function addFixedAgency() {
-                const input = document.getElementById('newAgencyInput');
-                const value = input.value.trim();
-                if (!value) {
-                    showNotification('يرجى كتابة اسم الجهه قبل الإضافة.', 'warning');
-                    return;
-                }
-                if (!DEFAULT_AGENCIES.includes(value) && !fixedAgencies.includes(value)) {
-                    fixedAgencies.push(value);
-                    writeStorageArray(STORAGE_KEYS.AGENCIES, fixedAgencies);
-                }
-                input.value = '';
-                renderDatalists();
-                renderFixedListsModalChips();
-                showNotification('تمت إضافة الجهة إلى القائمة بنجاح.', 'success');
-            }
-
-            function addFixedOfficer() {
-                const input = document.getElementById('newOfficerInput');
-                const value = input.value.trim();
-                if (!value) {
-                    showNotification('يرجى كتابة اسم ضابط القضيه قبل الإضافة.', 'warning');
-                    return;
-                }
-                if (!fixedOfficers.includes(value)) {
-                    fixedOfficers.push(value);
-                    writeStorageArray(STORAGE_KEYS.OFFICERS, fixedOfficers);
-                }
-                input.value = '';
-                renderDatalists();
-                renderFixedListsModalChips();
-                showNotification('تمت إضافة ضابط القضية إلى القائمة بنجاح.', 'success');
-            }
-
-            // قراءة قيمة اسم الجهه المختارة من القائمة المنسدلة
-            function getSelectedAgencyName() {
-                const selectEl = document.getElementById('agencyNameSelect');
-                return selectEl ? String(selectEl.value || '').trim() : '';
-            }
-
-            // ضبط قيمة اسم الجهه في القائمة المنسدلة (مع دعم القيم المحفوظة مسبقاً)
-            function setSelectedAgencyName(value) {
-                const selectEl = document.getElementById('agencyNameSelect');
-                if (!selectEl) return;
-
-                const cleanVal = String(value || '').trim();
-                if (!cleanVal) {
-                    selectEl.value = '';
-                    return;
-                }
-
-                const existingOption = Array.from(selectEl.options).find(opt => opt.value === cleanVal);
-                if (!existingOption) {
-                    const customOpt = document.createElement('option');
-                    customOpt.value = cleanVal;
-                    customOpt.textContent = cleanVal;
-                    selectEl.appendChild(customOpt);
-                }
-                selectEl.value = cleanVal;
-            }
-
-            // مزامنة حالة تفعيل خانة توضيح التصنيف الصحيح بناءً على إجابة "هل تصنيف القضيه صحيح"
+            // الحقل رقم 10: "توضيح التصنيف الصحيح في حال كانت الاجابه لا" مفعّل ومطلوب فقط عند اختيار "لا" في حقل 9
             function syncClassificationClarificationState(clearWhenNotNo = true) {
-                const selectEl = document.getElementById('classificationCorrect');
-                const clarificationEl = document.getElementById('classificationClarification');
+                const selectEl = document.getElementById('caseClassificationCorrectSelect');
+                const clarificationEl = document.getElementById('classificationClarificationInput');
                 if (!selectEl || !clarificationEl) return;
 
-                const selectedValue = String(selectEl.value || '').trim();
-                const selectedText = (selectEl.options && selectEl.selectedIndex >= 0)
-                    ? String(selectEl.options[selectEl.selectedIndex].text || '').trim()
-                    : '';
-
-                const isAnswerNo = (selectedValue === 'لا' || selectedText === 'لا');
-
-                if (isAnswerNo) {
+                const isNo = String(selectEl.value || '').trim() === 'لا';
+                if (isNo) {
                     clarificationEl.disabled = false;
-                    clarificationEl.readOnly = false;
-                    clarificationEl.placeholder = 'أدخل توضيح التصنيف الصحيح هنا...';
+                    clarificationEl.required = true;
+                    clarificationEl.placeholder = 'مطلوب: أدخل توضيح التصنيف الصحيح...';
                 } else {
                     clarificationEl.disabled = true;
-                    clarificationEl.placeholder = 'يتم تفعيله عند اختيار (لا)...';
+                    clarificationEl.required = false;
+                    clarificationEl.placeholder = 'يتم تفعيله وطلبه عند اختيار (لا) فقط...';
                     if (clearWhenNotNo) {
                         clarificationEl.value = '';
                     }
                 }
             }
 
-            // تفريغ جميع حقول النموذج والعودة لوضع الإدخال الجديد
             function resetFormFields(notify = false) {
-                document.getElementById('monitoringForm').reset();
-
-                document.getElementById('agencyNameSelect').value = '';
-                document.getElementById('caseNumber').value = '';
-                document.getElementById('caseDate').value = '';
-                document.getElementById('reportStatus').value = '';
-                document.getElementById('detailsCorrect').value = '';
-                document.getElementById('landmarkAdded').value = '';
-                document.getElementById('incidentStatus').value = '';
-                document.getElementById('caseOfficer').value = '';
-                document.getElementById('classificationCorrect').value = '';
-                document.getElementById('classificationClarification').value = '';
-                document.getElementById('procedureNotes').value = '';
-                document.getElementById('isEdited').value = '';
-
+                const form = document.getElementById('monitoringForm');
+                if (form) form.reset();
                 activeEditId = null;
-                document.getElementById('formModeHeading').textContent = 'إدخال سجل جديد';
+
+                document.getElementById('formModeHeading').innerHTML =
+                    '<span class="w-2.5 h-6 rounded-full bg-[#dc2626] inline-block"></span><span>إدخال سجل جديد</span>';
                 document.getElementById('editModeBadge').classList.add('hidden');
-                document.getElementById('saveRecordBtnText').textContent = 'حفظ في قاعدة البيانات';
+                document.getElementById('saveRecordBtnText').textContent = 'حفظ السجل';
                 document.getElementById('cancelEditBtn').classList.add('hidden');
 
                 syncClassificationClarificationState(true);
                 renderRecordsTable();
 
                 if (notify) {
-                    showNotification('تم تفريغ جميع حقول الاستمارة.', 'success');
+                    showNotification('تم تفريغ حقول النموذج.', 'success');
                 }
             }
 
-            // حفظ سجل جديد أو تحديث سجل قائم في localStorage
-            function handleFormSubmit(event) {
-                event.preventDefault();
+            function collectFormValues() {
+                const caseClassificationCorrect = document.getElementById('caseClassificationCorrectSelect').value;
+                const classificationClarification = caseClassificationCorrect === 'لا'
+                    ? document.getElementById('classificationClarificationInput').value.trim()
+                    : '';
 
-                const recordPayload = {
-                    id: activeEditId || ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
-                    agencyName: getSelectedAgencyName(),
-                    caseNumber: document.getElementById('caseNumber').value.trim(),
-                    caseDate: document.getElementById('caseDate').value,
-                    reportStatus: document.getElementById('reportStatus').value,
-                    detailsCorrect: document.getElementById('detailsCorrect').value,
-                    landmarkAdded: document.getElementById('landmarkAdded').value,
-                    incidentStatus: document.getElementById('incidentStatus').value,
-                    caseOfficer: document.getElementById('caseOfficer').value.trim(),
-                    classificationCorrect: document.getElementById('classificationCorrect').value,
-                    classificationClarification: document.getElementById('classificationClarification').value.trim(),
-                    procedureNotes: document.getElementById('procedureNotes').value.trim(),
-                    isEdited: document.getElementById('isEdited').value,
+                return {
+                    entityName: document.getElementById('entitySelect').value,
+                    caseNumber: document.getElementById('caseNumberInput').value.trim(),
+                    caseDate: document.getElementById('caseDateInput').value,
+                    reportStatus: document.getElementById('reportStatusSelect').value,
+                    reportDetailsCorrect: document.getElementById('reportDetailsCorrectSelect').value,
+                    landmarkAdded: document.getElementById('landmarkAddedSelect').value,
+                    incidentStatus: document.getElementById('incidentStatusSelect').value,
+                    caseOfficer: document.getElementById('caseOfficerInput').value.trim(),
+                    caseClassificationCorrect,
+                    classificationClarification,
+                    observedNotes: document.getElementById('observedNotesInput').value.trim(),
+                    edited: document.getElementById('editedSelect').value,
                     savedAt: new Date().toISOString()
                 };
+            }
 
-                if (!recordPayload.agencyName && !recordPayload.caseNumber && !recordPayload.caseDate) {
-                    showNotification('يرجى إدخال بيانات القضية قبل الحفظ.', 'warning');
+            async function handleFormSubmit(event) {
+                event.preventDefault();
+                const data = collectFormValues();
+
+                if (data.caseClassificationCorrect === 'لا' && !data.classificationClarification) {
+                    document.getElementById('classificationClarificationInput').focus();
+                    showNotification('يرجى إدخال (توضيح التصنيف الصحيح في حال كانت الاجابه لا) لأن الإجابة (لا).', 'warning');
                     return;
                 }
 
-                if (activeEditId) {
-                    const idx = savedRecords.findIndex(item => item.id === activeEditId);
-                    if (idx !== -1) {
-                        savedRecords[idx] = recordPayload;
-                    }
-                    if (writeStorageArray(STORAGE_KEYS.RECORDS, savedRecords)) {
-                        resetFormFields(false);
-                        showNotification('تم تحديث السجل في قاعدة البيانات بنجاح.', 'success');
-                    }
+                if (!data.entityName && !data.caseNumber && !data.caseOfficer) {
+                    showNotification('يرجى إدخال بيانات القضية الأساسية قبل الحفظ.', 'warning');
+                    return;
+                }
+
+                const recordId = activeEditId || ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+                const fullRecord = { id: recordId, ...data };
+
+                const existingIdx = savedRecords.findIndex(r => r.id === recordId);
+                if (existingIdx !== -1) {
+                    savedRecords[existingIdx] = fullRecord;
                 } else {
-                    savedRecords.unshift(recordPayload);
-                    if (writeStorageArray(STORAGE_KEYS.RECORDS, savedRecords)) {
-                        resetFormFields(false);
-                        showNotification('تم حفظ السجل في قاعدة البيانات بنجاح.', 'success');
+                    savedRecords.unshift(fullRecord);
+                }
+
+                saveLocalRecords();
+                resetFormFields(false);
+
+                if (cloudBridge && typeof cloudBridge.upsertRecord === 'function') {
+                    try {
+                        await cloudBridge.upsertRecord(recordId, data);
+                        showNotification('تم حفظ السجل ومزامنته سحابياً بنجاح.', 'success');
+                        return;
+                    } catch (err) {
+                        console.warn('تعذر المزامنة السحابية الفورية، تم الحفظ محلياً:', err);
+                        showNotification('تم حفظ السجل محلياً (سيتم التزامن عند توفر الاتصال).', 'warning');
+                        return;
                     }
                 }
+
+                showNotification('تم حفظ السجل محلياً بنجاح.', 'success');
             }
 
-            // تحميل سجل محفوظ في النموذج للتعديل
             function startEditRecord(recordId) {
-                const record = savedRecords.find(item => item.id === recordId);
-                if (!record) return;
+                const rec = savedRecords.find(item => item.id === recordId);
+                if (!rec) return;
 
-                activeEditId = record.id;
-                setSelectedAgencyName(record.agencyName || '');
-                document.getElementById('caseNumber').value = record.caseNumber || '';
-                document.getElementById('caseDate').value = record.caseDate || '';
-                document.getElementById('reportStatus').value = record.reportStatus || '';
-                document.getElementById('detailsCorrect').value = record.detailsCorrect || '';
-                document.getElementById('landmarkAdded').value = record.landmarkAdded || '';
-                document.getElementById('incidentStatus').value = record.incidentStatus || '';
-                document.getElementById('caseOfficer').value = record.caseOfficer || '';
-                document.getElementById('classificationCorrect').value = record.classificationCorrect || '';
-                document.getElementById('classificationClarification').value = record.classificationClarification || '';
-                document.getElementById('procedureNotes').value = record.procedureNotes || '';
-                document.getElementById('isEdited').value = record.isEdited || '';
+                activeEditId = rec.id;
+                document.getElementById('entitySelect').value = rec.entityName || '';
+                document.getElementById('caseNumberInput').value = rec.caseNumber || '';
+                document.getElementById('caseDateInput').value = rec.caseDate || '';
+                document.getElementById('reportStatusSelect').value = rec.reportStatus || '';
+                document.getElementById('reportDetailsCorrectSelect').value = rec.reportDetailsCorrect || '';
+                document.getElementById('landmarkAddedSelect').value = rec.landmarkAdded || '';
+                document.getElementById('incidentStatusSelect').value = rec.incidentStatus || '';
+                document.getElementById('caseOfficerInput').value = rec.caseOfficer || '';
+                document.getElementById('caseClassificationCorrectSelect').value = rec.caseClassificationCorrect || '';
+                document.getElementById('classificationClarificationInput').value = rec.classificationClarification || '';
+                document.getElementById('observedNotesInput').value = rec.observedNotes || '';
+                document.getElementById('editedSelect').value = rec.edited || '';
 
-                document.getElementById('formModeHeading').textContent = 'تعديل سجل محفوظ';
+                document.getElementById('formModeHeading').innerHTML =
+                    '<span class="w-2.5 h-6 rounded-full bg-[#dc2626] inline-block"></span><span>تعديل سجل محفوظ</span>';
                 document.getElementById('editModeBadge').classList.remove('hidden');
                 document.getElementById('saveRecordBtnText').textContent = 'حفظ التعديلات';
                 document.getElementById('cancelEditBtn').classList.remove('hidden');
 
-                syncClassificationClarificationState(record.classificationCorrect !== 'لا');
+                syncClassificationClarificationState(rec.caseClassificationCorrect !== 'لا');
                 renderRecordsTable();
-                showNotification('تم تحميل السجل في الاستمارة للتعديل.', 'warning');
+                showNotification('تم تحميل السجل في النموذج للتعديل.', 'info');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
 
             function promptDeleteRecord(recordId) {
-                const record = savedRecords.find(item => item.id === recordId);
-                if (!record) return;
+                const rec = savedRecords.find(item => item.id === recordId);
+                if (!rec) return;
                 pendingDeleteId = recordId;
-                const label = record.caseNumber || record.agencyName || 'السجل المحدد';
-                showNotification(`هل تريد حذف (${label}) من قاعدة البيانات؟`, 'error', true);
+                const label = rec.caseNumber || rec.entityName || 'السجل المحدد';
+                showNotification(`هل تريد حذف (${label}) نهائياً؟`, 'error', true);
             }
 
-            function executeDeleteRecord() {
+            async function executeDeleteRecord() {
                 if (!pendingDeleteId) return;
-                savedRecords = savedRecords.filter(item => item.id !== pendingDeleteId);
-                if (activeEditId === pendingDeleteId) {
-                    resetFormFields(false);
-                }
+                const targetId = pendingDeleteId;
                 pendingDeleteId = null;
-                if (writeStorageArray(STORAGE_KEYS.RECORDS, savedRecords)) {
+
+                savedRecords = savedRecords.filter(item => item.id !== targetId);
+                saveLocalRecords();
+
+                if (activeEditId === targetId) {
+                    resetFormFields(false);
+                } else {
                     renderRecordsTable();
-                    showNotification('تم حذف السجل من قاعدة البيانات.', 'success');
                 }
+
+                if (cloudBridge && typeof cloudBridge.deleteRecord === 'function') {
+                    try {
+                        await cloudBridge.deleteRecord(targetId);
+                        showNotification('تم حذف السجل محلياً ومن السحاب بنجاح.', 'success');
+                        return;
+                    } catch (err) {
+                        console.warn('تعذر حذف السجل من السحاب:', err);
+                    }
+                }
+
+                showNotification('تم حذف السجل بنجاح.', 'success');
             }
 
-            // رسم جدول السجلات المحفوظة مع دعم البحث الفوري
             function renderRecordsTable() {
                 const tbody = document.getElementById('recordsTableBody');
                 const countEl = document.getElementById('savedRecordsCount');
-                const query = (document.getElementById('searchRecordsInput').value || '').trim().toLowerCase();
+                const query = (document.getElementById('searchRecordsInput')?.value || '').trim().toLowerCase();
+                const entityFilter = document.getElementById('filterEntitySelect')?.value || '';
 
-                countEl.textContent = String(savedRecords.length);
+                if (countEl) countEl.textContent = String(savedRecords.length);
+                if (!tbody) return;
 
-                const matches = savedRecords.filter(rec => {
+                const filtered = savedRecords.filter(rec => {
+                    if (entityFilter && rec.entityName !== entityFilter) return false;
                     if (!query) return true;
                     return (
-                        (rec.agencyName || '').toLowerCase().includes(query) ||
+                        (rec.entityName || '').toLowerCase().includes(query) ||
                         (rec.caseNumber || '').toLowerCase().includes(query) ||
-                        (rec.caseOfficer || '').toLowerCase().includes(query) ||
+                        (rec.caseDate || '').toLowerCase().includes(query) ||
                         (rec.reportStatus || '').toLowerCase().includes(query) ||
-                        (rec.incidentStatus || '').toLowerCase().includes(query)
+                        (rec.reportDetailsCorrect || '').toLowerCase().includes(query) ||
+                        (rec.landmarkAdded || '').toLowerCase().includes(query) ||
+                        (rec.incidentStatus || '').toLowerCase().includes(query) ||
+                        (rec.caseOfficer || '').toLowerCase().includes(query) ||
+                        (rec.caseClassificationCorrect || '').toLowerCase().includes(query) ||
+                        (rec.classificationClarification || '').toLowerCase().includes(query) ||
+                        (rec.observedNotes || '').toLowerCase().includes(query) ||
+                        (rec.edited || '').toLowerCase().includes(query)
                     );
                 });
 
-                if (matches.length === 0) {
+                if (filtered.length === 0) {
                     tbody.innerHTML = `
                         <tr>
-                            <td colspan="8" class="p-6 text-center text-slate-500 font-semibold">
-                                لا توجد سجلات محفوظة لعرضها.
+                            <td colspan="10" class="p-6 text-center text-slate-400 font-bold">
+                                لا توجد سجلات مطابقة لمعايير البحث الحالية.
                             </td>
                         </tr>
                     `;
                     return;
                 }
 
-                tbody.innerHTML = matches
-                    .map((rec, index) => {
-                        const rowHighlight = activeEditId === rec.id ? 'bg-amber-50' : 'hover:bg-slate-50';
+                tbody.innerHTML = filtered
+                    .map((rec, idx) => {
+                        const highlight = activeEditId === rec.id ? 'bg-[#dc2626]/15' : 'hover:bg-[#111827]/80';
                         return `
-                            <tr class="${rowHighlight}">
-                                <td class="border border-slate-200 p-2.5 font-bold">${index + 1}</td>
-                                <td class="border border-slate-200 p-2.5 font-semibold">${escapeHtml(rec.agencyName || '-')}</td>
-                                <td class="border border-slate-200 p-2.5 font-bold">${escapeHtml(rec.caseNumber || '-')}</td>
-                                <td class="border border-slate-200 p-2.5">${escapeHtml(rec.caseDate || '-')}</td>
-                                <td class="border border-slate-200 p-2.5">${escapeHtml(rec.reportStatus || '-')}</td>
-                                <td class="border border-slate-200 p-2.5">${escapeHtml(rec.incidentStatus || '-')}</td>
-                                <td class="border border-slate-200 p-2.5">${escapeHtml(rec.caseOfficer || '-')}</td>
-                                <td class="border border-slate-200 p-2.5 text-center whitespace-nowrap">
-                                    <button type="button" data-edit-id="${escapeHtml(rec.id)}" class="edit-row-btn bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-2.5 py-1 rounded transition ml-1">
+                            <tr class="${highlight}">
+                                <td class="border border-[#334155] p-2.5 font-extrabold text-[#fca5a5]">${idx + 1}</td>
+                                <td class="border border-[#334155] p-2.5 font-bold text-white">${escapeHtml(rec.entityName || '-')}</td>
+                                <td class="border border-[#334155] p-2.5 font-bold">${escapeHtml(rec.caseNumber || '-')}</td>
+                                <td class="border border-[#334155] p-2.5">${escapeHtml(rec.caseDate || '-')}</td>
+                                <td class="border border-[#334155] p-2.5">${escapeHtml(rec.reportStatus || '-')}</td>
+                                <td class="border border-[#334155] p-2.5">${escapeHtml(rec.incidentStatus || '-')}</td>
+                                <td class="border border-[#334155] p-2.5">${escapeHtml(rec.caseOfficer || '-')}</td>
+                                <td class="border border-[#334155] p-2.5">${escapeHtml(rec.caseClassificationCorrect || '-')}</td>
+                                <td class="border border-[#334155] p-2.5 font-bold">${escapeHtml(rec.edited || '-')}</td>
+                                <td class="border border-[#334155] p-2.5 no-print text-center whitespace-nowrap">
+                                    <button type="button" data-edit-id="${escapeHtml(rec.id)}" class="edit-row-btn bg-[#1e293b] hover:bg-[#334155] border border-[#475569] text-white text-xs font-bold px-3 py-1 rounded-full transition ml-1 cursor-pointer">
                                         تعديل
                                     </button>
-                                    <button type="button" data-delete-id="${escapeHtml(rec.id)}" class="delete-row-btn bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1 rounded transition">
+                                    <button type="button" data-delete-id="${escapeHtml(rec.id)}" class="delete-row-btn bg-[#dc2626]/20 hover:bg-[#dc2626] border border-[#dc2626] text-[#fca5a5] hover:text-white text-xs font-bold px-3 py-1 rounded-full transition cursor-pointer">
                                         حذف
                                     </button>
                                 </td>
@@ -1017,10 +1185,10 @@
                 });
             }
 
-            // تصدير السجلات بصيغة .xlsx عبر SheetJS مع بديل تلقائي آمن بصيغة .csv مرمّز بـ UTF-8 BOM
+            // تصدير XLSX عبر SheetJS
             function exportRecordsAsExcel() {
                 if (!Array.isArray(savedRecords) || savedRecords.length === 0) {
-                    showNotification('لا توجد سجلات محفوظة لتصديرها إلى إكسل.', 'warning');
+                    showNotification('لا توجد سجلات لتصديرها إلى XLSX.', 'warning');
                     return;
                 }
 
@@ -1042,526 +1210,474 @@
 
                 const rows = savedRecords.map((rec, idx) => [
                     String(idx + 1),
-                    String(rec.agencyName || ''),
+                    String(rec.entityName || ''),
                     String(rec.caseNumber || ''),
                     String(rec.caseDate || ''),
                     String(rec.reportStatus || ''),
-                    String(rec.detailsCorrect || ''),
+                    String(rec.reportDetailsCorrect || ''),
                     String(rec.landmarkAdded || ''),
                     String(rec.incidentStatus || ''),
                     String(rec.caseOfficer || ''),
-                    String(rec.classificationCorrect || ''),
+                    String(rec.caseClassificationCorrect || ''),
                     String(rec.classificationClarification || ''),
-                    String(rec.procedureNotes || ''),
-                    String(rec.isEdited || '')
+                    String(rec.observedNotes || ''),
+                    String(rec.edited || '')
                 ]);
 
                 const dateStamp = new Date().toISOString().slice(0, 10);
 
-                const triggerFileDownload = (blob, filename) => {
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = filename;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    setTimeout(() => URL.revokeObjectURL(url), 1500);
-                };
-
-                // المسار الأساسي: توليد ملف .xlsx حقيقي عبر SheetJS
-                if (typeof window.XLSX !== 'undefined') {
-                    try {
+                try {
+                    if (typeof window.XLSX !== 'undefined') {
                         const wb = window.XLSX.utils.book_new();
                         wb.Workbook = { Views: [{ RTL: true }] };
-
                         const ws = window.XLSX.utils.aoa_to_sheet([headers, ...rows]);
-
-                        if (ws['!ref']) {
-                            const range = window.XLSX.utils.decode_range(ws['!ref']);
-                            for (let r = range.s.r; r <= range.e.r; ++r) {
-                                for (let c = range.s.c; c <= range.e.c; ++c) {
-                                    const cellAddr = window.XLSX.utils.encode_cell({ r, c });
-                                    if (ws[cellAddr]) {
-                                        ws[cellAddr].t = 's';
-                                        ws[cellAddr].z = '@';
-                                    }
-                                }
-                            }
-                        }
-
-                        ws['!cols'] = headers.map((headerText, colIdx) => ({
-                            wch: colIdx === 0 ? 6 : Math.max(16, Math.min(38, headerText.length + 6))
-                        }));
-
+                        ws['!cols'] = headers.map(h => ({ wch: Math.max(h.length + 6, 16) }));
                         window.XLSX.utils.book_append_sheet(wb, ws, 'رصد البيانات');
-
                         const wbArray = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-                        const xlsxBlob = new Blob([wbArray], {
+                        const blob = new Blob([wbArray], {
                             type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
                         });
-
-                        triggerFileDownload(xlsxBlob, `استمارة_رصد_البيانات_${dateStamp}.xlsx`);
-                        showNotification('تم تصدير ملف إكسل (.xlsx) بنجاح.', 'success');
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `استمارة_رصد_البيانات_${dateStamp}.xlsx`;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        showNotification('تم تصدير ملف XLSX بنجاح.', 'success');
                         return;
-                    } catch (err) {
-                        // الانتقال التلقائي إلى CSV في حال تعذر إنشاء XLSX
                     }
+                } catch (err) {
+                    console.warn('تعذر تصدير XLSX عبر SheetJS:', err);
                 }
 
-                // المسار البديل: ملف CSV مرمّز بـ UTF-8 BOM متوافق مع برامج الجداول
-                try {
-                    const escapeCsvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-                    const csvContent = [
-                        headers.map(escapeCsvCell).join(','),
-                        ...rows.map(r => r.map(escapeCsvCell).join(','))
-                    ].join('\r\n');
-
-                    const csvBlob = new Blob(['\uFEFF' + csvContent], {
-                        type: 'text/csv;charset=utf-8;'
-                    });
-
-                    triggerFileDownload(csvBlob, `استمارة_رصد_البيانات_${dateStamp}.csv`);
-                    showNotification('تم تصدير البيانات بصيغة CSV المتوافقة مع إكسل.', 'success');
-                } catch (csvErr) {
-                    showNotification('حدث خطأ أثناء تصدير البيانات إلى إكسل.', 'error');
-                }
+                showNotification('تعذر إنشاء ملف XLSX، يمكنك استخدام طباعة الصفحة.', 'warning');
             }
 
-            // تصدير السجلات بصيغة JSON
-            function exportRecordsAsJson() {
-                if (savedRecords.length === 0) {
-                    showNotification('لا توجد سجلات محفوظة لتصديرها.', 'warning');
+            // تصدير PDF عبر html2canvas + jsPDF
+            async function exportRecordsAsPdf() {
+                if (!Array.isArray(savedRecords) || savedRecords.length === 0) {
+                    showNotification('لا توجد سجلات لتصديرها إلى PDF.', 'warning');
                     return;
                 }
 
-                try {
-                    const jsonString = JSON.stringify(savedRecords, null, 2);
-                    const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = `استمارة_رصد_البيانات_${new Date().toISOString().slice(0, 10)}.json`;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    URL.revokeObjectURL(url);
-                    showNotification('تم تصدير البيانات بصيغة JSON بنجاح.', 'success');
-                } catch (err) {
-                    showNotification('حدث خطأ أثناء تصدير ملف JSON.', 'error');
-                }
-            }
-
-            // استيراد السجلات من ملف JSON ودمجها مع منع تكرار المعرفات
-            function handleImportJsonFile(event) {
-                const file = event.target && event.target.files ? event.target.files[0] : null;
-                if (!file) return;
-
-                const reader = new FileReader();
-                reader.onload = () => {
-                    try {
-                        const parsed = JSON.parse(String(reader.result || ''));
-                        const incomingList = Array.isArray(parsed)
-                            ? parsed
-                            : (Array.isArray(parsed?.records) ? parsed.records : null);
-
-                        if (!incomingList) {
-                            showNotification('صيغة ملف JSON غير صالحة؛ يجب أن يحتوي على مصفوفة سجلات.', 'error');
-                            return;
-                        }
-
-                        const existingIds = new Set(savedRecords.map(r => r.id));
-                        let addedCount = 0;
-
-                        incomingList.forEach((rawRec, index) => {
-                            if (!rawRec || typeof rawRec !== 'object') return;
-                            const candidateId = rawRec.id ? String(rawRec.id) : `REC-${Date.now()}-${index}`;
-                            const finalId = existingIds.has(candidateId)
-                                ? `${candidateId}-IMP-${Date.now()}-${index}`
-                                : candidateId;
-
-                            existingIds.add(finalId);
-                            savedRecords.unshift({
-                                id: finalId,
-                                agencyName: String(rawRec.agencyName || '').trim(),
-                                caseNumber: String(rawRec.caseNumber || '').trim(),
-                                caseDate: String(rawRec.caseDate || '').trim(),
-                                reportStatus: String(rawRec.reportStatus || '').trim(),
-                                detailsCorrect: String(rawRec.detailsCorrect || '').trim(),
-                                landmarkAdded: String(rawRec.landmarkAdded || '').trim(),
-                                incidentStatus: String(rawRec.incidentStatus || '').trim(),
-                                caseOfficer: String(rawRec.caseOfficer || '').trim(),
-                                classificationCorrect: String(rawRec.classificationCorrect || '').trim(),
-                                classificationClarification: String(rawRec.classificationClarification || '').trim(),
-                                procedureNotes: String(rawRec.procedureNotes || '').trim(),
-                                isEdited: String(rawRec.isEdited || '').trim(),
-                                savedAt: rawRec.savedAt || new Date().toISOString()
-                            });
-                            addedCount += 1;
-                        });
-
-                        if (addedCount === 0) {
-                            showNotification('لم يتم العثور على سجلات صالحة داخل ملف JSON.', 'warning');
-                            return;
-                        }
-
-                        if (writeStorageArray(STORAGE_KEYS.RECORDS, savedRecords)) {
-                            renderRecordsTable();
-                            showNotification(`تم استيراد ${addedCount} سجل بنجاح.`, 'success');
-                        }
-                    } catch (err) {
-                        showNotification('تعذر قراءة ملف JSON؛ تأكد من سلامة تنسيقه.', 'error');
-                    } finally {
-                        event.target.value = '';
-                    }
-                };
-                reader.onerror = () => {
-                    showNotification('حدث خطأ أثناء قراءة الملف المحدد.', 'error');
-                    event.target.value = '';
-                };
-                reader.readAsText(file, 'utf-8');
-            }
-
-            // التقاط قيم النموذج الحالية لتصدير PDF
-            function collectCurrentFormSnapshot() {
-                return {
-                    agencyName: getSelectedAgencyName(),
-                    caseNumber: document.getElementById('caseNumber').value.trim(),
-                    caseDate: document.getElementById('caseDate').value,
-                    reportStatus: document.getElementById('reportStatus').value,
-                    detailsCorrect: document.getElementById('detailsCorrect').value,
-                    landmarkAdded: document.getElementById('landmarkAdded').value,
-                    incidentStatus: document.getElementById('incidentStatus').value,
-                    caseOfficer: document.getElementById('caseOfficer').value.trim(),
-                    classificationCorrect: document.getElementById('classificationCorrect').value,
-                    classificationClarification: document.getElementById('classificationClarification').value.trim(),
-                    procedureNotes: document.getElementById('procedureNotes').value.trim(),
-                    isEdited: document.getElementById('isEdited').value
-                };
-            }
-
-            // تحديث عدادات نطاق تصدير PDF حسب حالة التعديل
-            function refreshPdfScopeCounts() {
-                const totalCount = savedRecords.length;
-                const yesCount = savedRecords.filter(r => r.isEdited === 'نعم').length;
-                const noCount = savedRecords.filter(r => r.isEdited === 'لا').length;
-                const currentEditedValue = document.getElementById('isEdited').value || '-';
-
-                document.getElementById('pdfCountAll').textContent = String(totalCount);
-                document.getElementById('pdfCountYes').textContent = String(yesCount);
-                document.getElementById('pdfCountNo').textContent = String(noCount);
-                document.getElementById('pdfCurrentFormStatusBadge').textContent = `هل تم التعديل: ${currentEditedValue}`;
-            }
-
-            function openPdfScopeModal() {
-                refreshPdfScopeCounts();
-                document.getElementById('pdfScopeModal').classList.remove('hidden');
-            }
-
-            function closePdfScopeModal() {
-                document.getElementById('pdfScopeModal').classList.add('hidden');
-            }
-
-            // تجميع الحقول الـ 12 الكاملة لأي سجل أو للنموذج الحالي
-            function getAllTwelveFields(item) {
-                return [
-                    ['اسم الجهه', item.agencyName || '-'],
-                    ['رقم القضيه', item.caseNumber || '-'],
-                    ['التاريخ القضيه', item.caseDate || '-'],
-                    ['حالة البلاغ', item.reportStatus || '-'],
-                    ['هل تفاصيل البلاغ صحيحه', item.detailsCorrect || '-'],
-                    ['هل تم اضافة المعلم', item.landmarkAdded || '-'],
-                    ['حالة الحادث', item.incidentStatus || '-'],
-                    ['ضابط القضيه', item.caseOfficer || '-'],
-                    ['هل تصنيف القضيه صحيح', item.classificationCorrect || '-'],
-                    ['توضيح التصنيف الصحيح في حال كانت الاجابه لا', item.classificationClarification || '-'],
-                    ['الملاحظات المرصوده على الاجراءات والمرفقات', item.procedureNotes || '-'],
-                    ['هل تم التعديل', item.isEdited || '-']
-                ];
-            }
-
-            // بناء عنصر التقرير العربي RTL لتحويله إلى PDF
-            function buildPdfReportElement(scopeLabel, recordsToExport, currentFormSnapshot) {
-                const container = document.createElement('div');
-                container.dir = 'rtl';
-                container.style.cssText = [
-                    'position:fixed',
-                    'top:0',
-                    'left:-10000px',
-                    'width:960px',
-                    'background:#ffffff',
-                    'color:#111827',
-                    'font-family:"Cairo",sans-serif',
-                    'padding:28px',
-                    'box-sizing:border-box',
-                    'z-index:-1'
-                ].join(';');
-
-                const formattedDate = new Date().toLocaleDateString('ar-SA', {
-                    year: 'numeric',
-                    month: '2-digit',
-                    day: '2-digit'
-                });
-
-                let bodyContentHtml = '';
-
-                if (currentFormSnapshot) {
-                    const formRowsHtml = getAllTwelveFields(currentFormSnapshot)
-                        .map(([label, val], idx) => {
-                            const rowBg = idx % 2 === 0 ? '#f8fafc' : '#ffffff';
-                            return `
-                                <tr style="background:${rowBg};">
-                                    <td style="border:1px solid #cbd5e1;padding:8px 12px;font-weight:800;width:42%;color:#1e293b;">${escapeHtml(label)}</td>
-                                    <td style="border:1px solid #cbd5e1;padding:8px 12px;font-weight:700;width:58%;color:#0f172a;white-space:pre-wrap;">${escapeHtml(val)}</td>
-                                </tr>
-                            `;
-                        })
-                        .join('');
-
-                    bodyContentHtml = `
-                        <div>
-                            <h3 style="margin:0 0 10px 0;font-size:16px;font-weight:800;color:#1e293b;border-right:4px solid #383838;padding-right:10px;">
-                                بيانات النموذج الحالي
-                            </h3>
-                            <table style="width:100%;border-collapse:collapse;font-size:13px;">
-                                <tbody>${formRowsHtml}</tbody>
-                            </table>
-                        </div>
-                    `;
-                } else {
-                    const cardsHtml = recordsToExport
-                        .map((rec, recIdx) => {
-                            const rowsHtml = getAllTwelveFields(rec)
-                                .map(([label, val], fIdx) => {
-                                    const rowBg = fIdx % 2 === 0 ? '#f8fafc' : '#ffffff';
-                                    return `
-                                        <tr style="background:${rowBg};">
-                                            <td style="border:1px solid #cbd5e1;padding:6px 10px;font-weight:800;width:42%;color:#1e293b;">${escapeHtml(label)}</td>
-                                            <td style="border:1px solid #cbd5e1;padding:6px 10px;font-weight:700;width:58%;color:#0f172a;white-space:pre-wrap;">${escapeHtml(val)}</td>
-                                        </tr>
-                                    `;
-                                })
-                                .join('');
-
-                            const titleCase = rec.caseNumber ? `رقم القضيه: ${rec.caseNumber}` : `سجل رقم ${recIdx + 1}`;
-                            const titleAgency = rec.agencyName ? ` — ${rec.agencyName}` : '';
-
-                            return `
-                                <div style="margin-top:${recIdx === 0 ? '6px' : '18px'};border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;break-inside:avoid;">
-                                    <div style="background:#f1f5f9;border-bottom:1px solid #cbd5e1;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;color:#0f172a;">
-                                        <span>${recIdx + 1}. ${escapeHtml(titleCase + titleAgency)}</span>
-                                        <span>هل تم التعديل: ${escapeHtml(rec.isEdited || '-')}</span>
-                                    </div>
-                                    <table style="width:100%;border-collapse:collapse;font-size:12px;">
-                                        <tbody>${rowsHtml}</tbody>
-                                    </table>
-                                </div>
-                            `;
-                        })
-                        .join('');
-
-                    bodyContentHtml = `
-                        <div>
-                            <h3 style="margin:0 0 10px 0;font-size:16px;font-weight:800;color:#1e293b;border-right:4px solid #383838;padding-right:10px;">
-                                السجلات المصدرة (${recordsToExport.length})
-                            </h3>
-                            ${cardsHtml}
-                        </div>
-                    `;
+                if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+                    window.print();
+                    return;
                 }
 
-                container.innerHTML = `
-                    <div style="background:#383838;color:#ffffff;padding:14px 18px;border-radius:8px;margin-bottom:14px;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-                            <h2 style="margin:0;font-size:20px;font-weight:900;">أستمارة رصد البيانات</h2>
-                            <span style="font-size:12px;font-weight:700;opacity:0.9;">تاريخ التصدير: ${escapeHtml(formattedDate)}</span>
+                showNotification('جاري توليد ملف PDF...', 'info');
+
+                const tempDiv = document.createElement('div');
+                tempDiv.dir = 'rtl';
+                tempDiv.style.cssText =
+                    'position:fixed;left:-9999px;top:0;width:820px;background:#ffffff;color:#111827;padding:24px;font-family:"Cairo",sans-serif;box-sizing:border-box;';
+
+                tempDiv.innerHTML = `
+                    <div style="border-bottom:3px solid #dc2626;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
+                        <div>
+                            <h2 style="margin:0;font-size:20px;font-weight:900;color:#0f172a;">تقرير أستمارة رصد البيانات</h2>
+                            <p style="margin:4px 0 0;font-size:12px;color:#475569;font-weight:700;">إجمالي السجلات: ${savedRecords.length}</p>
                         </div>
-                        <div style="margin-top:8px;font-size:13px;font-weight:800;color:#fde68a;">
-                            نطاق التصدير حسب حالة التعديل: ${escapeHtml(scopeLabel)}
-                        </div>
+                        <div style="font-size:11px;color:#64748b;font-weight:700;">${new Date().toLocaleDateString('ar-SA')}</div>
                     </div>
-                    ${bodyContentHtml}
+                    ${savedRecords.map((rec, idx) => `
+                        <div style="border:1px solid #cbd5e1;border-right:4px solid #dc2626;border-radius:10px;padding:12px;margin-bottom:12px;background:#f8fafc;">
+                            <div style="font-weight:800;font-size:13px;background:#e2e8f0;color:#0f172a;padding:6px 10px;border-radius:6px;margin-bottom:8px;">
+                                #${idx + 1} — اسم الجهه: ${escapeHtml(rec.entityName || '-')} | رقم القضيه: ${escapeHtml(rec.caseNumber || '-')} | التاريخ القضيه: ${escapeHtml(rec.caseDate || '-')}
+                            </div>
+                            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:12px;line-height:1.6;">
+                                <div><strong>حالة البلاغ:</strong> ${escapeHtml(rec.reportStatus || '-')}</div>
+                                <div><strong>هل تفاصيل البلاغ صحيحه:</strong> ${escapeHtml(rec.reportDetailsCorrect || '-')}</div>
+                                <div><strong>هل تم اضافة المعلم:</strong> ${escapeHtml(rec.landmarkAdded || '-')}</div>
+                                <div><strong>حالة الحادث:</strong> ${escapeHtml(rec.incidentStatus || '-')}</div>
+                                <div><strong>ضابط القضيه:</strong> ${escapeHtml(rec.caseOfficer || '-')}</div>
+                                <div><strong>هل تصنيف القضيه صحيح:</strong> ${escapeHtml(rec.caseClassificationCorrect || '-')}</div>
+                                <div><strong>هل تم التعديل:</strong> ${escapeHtml(rec.edited || '-')}</div>
+                            </div>
+                            ${rec.classificationClarification ? `<div style="margin-top:6px;font-size:12px;color:#991b1b;"><strong>توضيح التصنيف الصحيح في حال كانت الاجابه لا:</strong> ${escapeHtml(rec.classificationClarification)}</div>` : ''}
+                            ${rec.observedNotes ? `<div style="margin-top:6px;font-size:12px;color:#1e293b;"><strong>الملاحظات المرصوده على الاجراءات والمرفقات:</strong> ${escapeHtml(rec.observedNotes)}</div>` : ''}
+                        </div>
+                    `).join('')}
                 `;
 
-                return container;
-            }
+                document.body.appendChild(tempDiv);
 
-            // تصدير النطاق المحدد إلى ملف PDF متعدد الصفحات
-            async function exportRecordsAsPdf(selectedScope) {
-                if (typeof window.html2canvas !== 'function' || !window.jspdf || typeof window.jspdf.jsPDF !== 'function') {
-                    showNotification('مكتبة تصدير PDF غير متاحة حالياً. تحقق من الاتصال بالشبكة.', 'error');
-                    return;
-                }
-
-                let scopeLabel = 'الكل (جميع السجلات المحفوظة)';
-                let filteredRecords = [];
-                let currentFormSnapshot = null;
-
-                if (selectedScope === 'yes') {
-                    scopeLabel = 'نعم (تم التعديل)';
-                    filteredRecords = savedRecords.filter(r => r.isEdited === 'نعم');
-                    if (filteredRecords.length === 0) {
-                        showNotification('لا توجد سجلات محفوظة بحالة تعديل (نعم) لتصديرها إلى PDF.', 'warning');
-                        return;
-                    }
-                } else if (selectedScope === 'no') {
-                    scopeLabel = 'لا (لم يتم التعديل)';
-                    filteredRecords = savedRecords.filter(r => r.isEdited === 'لا');
-                    if (filteredRecords.length === 0) {
-                        showNotification('لا توجد سجلات محفوظة بحالة تعديل (لا) لتصديرها إلى PDF.', 'warning');
-                        return;
-                    }
-                } else if (selectedScope === 'current_form') {
-                    const snapshot = collectCurrentFormSnapshot();
-                    const hasFormData = Object.values(snapshot).some(v => Boolean(v));
-                    if (!hasFormData) {
-                        showNotification('النموذج الحالي فارغ؛ يرجى إدخال بيانات قبل التصدير إلى PDF.', 'warning');
-                        return;
-                    }
-                    const currentEdited = snapshot.isEdited || 'غير محدد';
-                    scopeLabel = `النموذج الحالي فقط (هل تم التعديل: ${currentEdited})`;
-                    currentFormSnapshot = snapshot;
-                } else {
-                    scopeLabel = 'الكل (جميع السجلات المحفوظة)';
-                    filteredRecords = savedRecords.slice();
-                    if (filteredRecords.length === 0) {
-                        showNotification('لا توجد سجلات محفوظة لتصديرها إلى PDF.', 'warning');
-                        return;
-                    }
-                }
-
-                closePdfScopeModal();
-
-                const confirmBtn = document.getElementById('confirmExportPdfBtn');
-                const triggerBtn = document.getElementById('exportPdfBtn');
-                confirmBtn.disabled = true;
-                triggerBtn.disabled = true;
-                showNotification('جاري إعداد وتوليد ملف PDF، يرجى الانتظار...', 'info');
-
-                let reportNode = null;
                 try {
-                    if (document.fonts && document.fonts.ready) {
-                        await document.fonts.ready;
-                    }
-
-                    reportNode = buildPdfReportElement(scopeLabel, filteredRecords, currentFormSnapshot);
-                    document.body.appendChild(reportNode);
-
-                    const canvas = await window.html2canvas(reportNode, {
+                    const canvas = await window.html2canvas(tempDiv, {
                         scale: 2,
                         useCORS: true,
                         backgroundColor: '#ffffff'
                     });
-
-                    const { jsPDF } = window.jspdf;
-                    const pdf = new jsPDF({
-                        orientation: 'portrait',
-                        unit: 'mm',
-                        format: 'a4'
-                    });
-
+                    const imgData = canvas.toDataURL('image/png');
+                    const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
                     const pageWidth = pdf.internal.pageSize.getWidth();
                     const pageHeight = pdf.internal.pageSize.getHeight();
-                    const margin = 8;
-                    const printableWidth = pageWidth - margin * 2;
-                    const printableHeight = pageHeight - margin * 2;
+                    const margin = 10;
+                    const usableWidth = pageWidth - margin * 2;
+                    const imgHeight = (canvas.height * usableWidth) / canvas.width;
 
-                    const pxPerMm = canvas.width / printableWidth;
-                    const sliceHeightPx = Math.floor(printableHeight * pxPerMm);
+                    let heightLeft = imgHeight;
+                    let position = margin;
 
-                    let renderedHeightPx = 0;
-                    let pageIndex = 0;
+                    pdf.addImage(imgData, 'PNG', margin, position, usableWidth, imgHeight);
+                    heightLeft -= (pageHeight - margin * 2);
 
-                    while (renderedHeightPx < canvas.height) {
-                        const currentSlicePx = Math.min(sliceHeightPx, canvas.height - renderedHeightPx);
-                        const pageCanvas = document.createElement('canvas');
-                        pageCanvas.width = canvas.width;
-                        pageCanvas.height = currentSlicePx;
-
-                        const ctx = pageCanvas.getContext('2d');
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-                        ctx.drawImage(
-                            canvas,
-                            0,
-                            renderedHeightPx,
-                            canvas.width,
-                            currentSlicePx,
-                            0,
-                            0,
-                            pageCanvas.width,
-                            currentSlicePx
-                        );
-
-                        const imgData = pageCanvas.toDataURL('image/png');
-                        const sliceHeightMm = currentSlicePx / pxPerMm;
-
-                        if (pageIndex > 0) {
-                            pdf.addPage();
-                        }
-
-                        pdf.addImage(imgData, 'PNG', margin, margin, printableWidth, sliceHeightMm);
-                        renderedHeightPx += currentSlicePx;
-                        pageIndex += 1;
+                    while (heightLeft > 0) {
+                        position = margin - (imgHeight - heightLeft);
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', margin, position, usableWidth, imgHeight);
+                        heightLeft -= (pageHeight - margin * 2);
                     }
 
-                    const fileName = `استمارة_رصد_البيانات_${new Date().toISOString().slice(0, 10)}.pdf`;
-                    pdf.save(fileName);
-                    showNotification(`تم تصدير ملف PDF بنجاح (${scopeLabel}).`, 'success');
+                    pdf.save(`تقرير_رصد_البيانات_${new Date().toISOString().slice(0, 10)}.pdf`);
+                    showNotification('تم تصدير ملف PDF بنجاح.', 'success');
                 } catch (err) {
-                    showNotification('حدث خطأ أثناء إنشاء ملف PDF.', 'error');
+                    console.error('خطأ أثناء تصدير PDF:', err);
+                    showNotification('تعذر تصدير PDF، يمكنك استخدام زر الطباعة.', 'error');
                 } finally {
-                    if (reportNode && reportNode.parentNode) {
-                        reportNode.parentNode.removeChild(reportNode);
-                    }
-                    confirmBtn.disabled = false;
-                    triggerBtn.disabled = false;
+                    if (tempDiv.parentNode) tempDiv.parentNode.removeChild(tempDiv);
                 }
             }
 
-            // تهيئة الحالة وربط الأحداث عند تحميل الصفحة
-            document.addEventListener('DOMContentLoaded', () => {
-                fixedAgencies = readStorageArray(STORAGE_KEYS.AGENCIES, []);
-                fixedOfficers = readStorageArray(STORAGE_KEYS.OFFICERS, DEFAULT_OFFICERS);
-                savedRecords = readStorageArray(STORAGE_KEYS.RECORDS, []);
-
-                renderDatalists();
-                resetFormFields(false);
-
-                const classificationSelect = document.getElementById('classificationCorrect');
-                if (classificationSelect) {
-                    classificationSelect.addEventListener('change', () => syncClassificationClarificationState(true));
-                    classificationSelect.addEventListener('input', () => syncClassificationClarificationState(true));
+            // تصدير واستيراد JSON
+            function exportRecordsAsJson() {
+                if (!Array.isArray(savedRecords) || savedRecords.length === 0) {
+                    showNotification('لا توجد سجلات لتصديرها بصيغة JSON.', 'warning');
+                    return;
                 }
 
-                const formEl = document.getElementById('monitoringForm');
-                formEl.addEventListener('submit', handleFormSubmit);
-                document.getElementById('cancelEditBtn').addEventListener('click', () => resetFormFields(true));
-                document.getElementById('resetFormBtn').addEventListener('click', () => resetFormFields(true));
-                document.getElementById('printFormBtn').addEventListener('click', () => window.print());
-                document.getElementById('exportPdfBtn').addEventListener('click', openPdfScopeModal);
-                document.getElementById('closePdfScopeBtn').addEventListener('click', closePdfScopeModal);
-                document.getElementById('cancelPdfScopeBtn').addEventListener('click', closePdfScopeModal);
-                document.getElementById('confirmExportPdfBtn').addEventListener('click', () => {
-                    const selectedRadio = document.querySelector('input[name="pdfScopeOption"]:checked');
-                    const scopeValue = selectedRadio ? selectedRadio.value : 'all';
-                    exportRecordsAsPdf(scopeValue);
-                });
-                document.getElementById('exportExcelBtn').addEventListener('click', exportRecordsAsExcel);
-                document.getElementById('exportJsonBtn').addEventListener('click', exportRecordsAsJson);
-                const importJsonInput = document.getElementById('importJsonFileInput');
-                document.getElementById('importJsonBtn').addEventListener('click', () => importJsonInput.click());
-                importJsonInput.addEventListener('change', handleImportJsonFile);
-                document.getElementById('searchRecordsInput').addEventListener('input', renderRecordsTable);
+                const payload = {
+                    exportedAt: new Date().toISOString(),
+                    totalRecords: savedRecords.length,
+                    records: savedRecords
+                };
 
-                document.getElementById('openFixedListsBtn').addEventListener('click', openFixedListsModal);
-                document.getElementById('closeFixedListsBtn').addEventListener('click', closeFixedListsModal);
-                document.getElementById('doneFixedListsBtn').addEventListener('click', closeFixedListsModal);
-                document.getElementById('addAgencyBtn').addEventListener('click', addFixedAgency);
-                document.getElementById('addOfficerBtn').addEventListener('click', addFixedOfficer);
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `سجلات_رصد_البيانات_${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showNotification('تم تصدير البيانات بصيغة JSON بنجاح.', 'success');
+            }
+
+            async function handleImportJsonFile(event) {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = async () => {
+                    try {
+                        const parsed = JSON.parse(String(reader.result || ''));
+                        const importedItems = Array.isArray(parsed)
+                            ? parsed
+                            : (Array.isArray(parsed.records) ? parsed.records : null);
+
+                        if (!importedItems) {
+                            showNotification('ملف JSON غير صالح.', 'error');
+                            return;
+                        }
+
+                        const mapById = new Map(savedRecords.map(item => [item.id, item]));
+                        for (const item of importedItems) {
+                            if (!item || typeof item !== 'object') continue;
+                            const id = String(item.id || ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)));
+                            const caseClassificationCorrect = String(item.caseClassificationCorrect || '');
+                            const normalized = {
+                                id,
+                                entityName: String(item.entityName || ''),
+                                caseNumber: String(item.caseNumber || ''),
+                                caseDate: String(item.caseDate || ''),
+                                reportStatus: String(item.reportStatus || ''),
+                                reportDetailsCorrect: String(item.reportDetailsCorrect || ''),
+                                landmarkAdded: String(item.landmarkAdded || ''),
+                                incidentStatus: String(item.incidentStatus || ''),
+                                caseOfficer: String(item.caseOfficer || ''),
+                                caseClassificationCorrect,
+                                classificationClarification: caseClassificationCorrect === 'لا' ? String(item.classificationClarification || '') : '',
+                                observedNotes: String(item.observedNotes || ''),
+                                edited: String(item.edited || ''),
+                                savedAt: String(item.savedAt || new Date().toISOString())
+                            };
+                            mapById.set(id, normalized);
+
+                            if (cloudBridge && typeof cloudBridge.upsertRecord === 'function') {
+                                try {
+                                    const { id: _id, ...docData } = normalized;
+                                    await cloudBridge.upsertRecord(id, docData);
+                                } catch (err) {
+                                    console.warn('تعذر مزامنة السجل المستورد سحابياً:', err);
+                                }
+                            }
+                        }
+
+                        savedRecords = Array.from(mapById.values());
+                        saveLocalRecords();
+                        renderRecordsTable();
+                        showNotification(`تم استيراد ${importedItems.length} سجل بنجاح.`, 'success');
+                    } catch (err) {
+                        showNotification('تعذر قراءة ملف JSON.', 'error');
+                    } finally {
+                        event.target.value = '';
+                    }
+                };
+                reader.readAsText(file);
+            }
+
+            // الدخول والخروج
+            function applyAuthenticatedView(isLoggedIn) {
+                const loginOverlay = document.getElementById('loginOverlay');
+                const appContainer = document.getElementById('appContainer');
+                if (isLoggedIn) {
+                    if (loginOverlay) loginOverlay.classList.add('hidden');
+                    if (appContainer) appContainer.classList.remove('hidden');
+                } else {
+                    if (appContainer) appContainer.classList.add('hidden');
+                    if (loginOverlay) loginOverlay.classList.remove('hidden');
+                }
+            }
+
+            function handleLoginSubmit(event) {
+                event.preventDefault();
+                const usernameEl = document.getElementById('loginUsername');
+                const passwordEl = document.getElementById('loginPassword');
+                const errorEl = document.getElementById('loginError');
+
+                const username = String(usernameEl ? usernameEl.value : '').trim();
+                const password = String(passwordEl ? passwordEl.value : '').trim();
+
+                if (username === VALID_USERNAME && password === getExpectedPassword()) {
+                    if (errorEl) errorEl.classList.add('hidden');
+                    try {
+                        localStorage.setItem(AUTH_SESSION_KEY, 'true');
+                    } catch (err) {
+                        console.warn('تعذر حفظ الجلسة:', err);
+                    }
+                    applyAuthenticatedView(true);
+                    renderRecordsTable();
+                } else {
+                    if (errorEl) errorEl.classList.remove('hidden');
+                }
+            }
+
+            function handleLogout() {
+                try {
+                    localStorage.removeItem(AUTH_SESSION_KEY);
+                } catch (err) {
+                    console.warn('تعذر مسح الجلسة:', err);
+                }
+                const passwordEl = document.getElementById('loginPassword');
+                if (passwordEl) passwordEl.value = '';
+                applyAuthenticatedView(false);
+            }
+
+            // خطافات المزامنة السحابية مع Firestore
+            window.__registerFirestoreBridge = function (bridge) {
+                cloudBridge = bridge;
+                updateCloudBadge('online', 'متصل بالسحاب (مزامنة فورية)');
+            };
+
+            window.__onCloudRecordsUpdated = function (remoteRecords) {
+                hasReceivedCloudSnapshot = true;
+                if (!Array.isArray(remoteRecords)) return;
+                savedRecords = remoteRecords.sort((a, b) => new Date(b.savedAt || 0) - new Date(a.savedAt || 0));
+                saveLocalRecords();
+                renderRecordsTable();
+            };
+
+            window.__onCloudListsUpdated = function (remoteLists) {
+                if (!remoteLists || typeof remoteLists !== 'object') return;
+                if (Array.isArray(remoteLists.entities)) customEntities = remoteLists.entities;
+                if (Array.isArray(remoteLists.reportStatuses)) customReportStatuses = remoteLists.reportStatuses;
+                if (Array.isArray(remoteLists.incidentStatuses)) customIncidentStatuses = remoteLists.incidentStatuses;
+                saveLocalLists();
+                renderDropdowns();
+                renderFixedListsModalChips();
+            };
+
+            window.__onCloudStatusChanged = function (status, label) {
+                updateCloudBadge(status, label);
+            };
+
+            document.addEventListener('DOMContentLoaded', function () {
+                loadLocalLists();
+                loadLocalRecords();
+                renderDropdowns();
+                renderRecordsTable();
+                syncClassificationClarificationState(true);
+
+                let loggedIn = false;
+                try {
+                    loggedIn = localStorage.getItem(AUTH_SESSION_KEY) === 'true';
+                } catch (err) {
+                    loggedIn = false;
+                }
+                applyAuthenticatedView(loggedIn);
+
+                document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
+                document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+
+                document.getElementById('caseClassificationCorrectSelect').addEventListener('change', function () {
+                    syncClassificationClarificationState(true);
+                });
+
+                document.getElementById('monitoringForm').addEventListener('submit', handleFormSubmit);
+                document.getElementById('cancelEditBtn').addEventListener('click', function () {
+                    resetFormFields(true);
+                });
+                document.getElementById('resetFormBtn').addEventListener('click', function () {
+                    resetFormFields(true);
+                });
+                document.getElementById('printFormBtn').addEventListener('click', function () {
+                    window.print();
+                });
+
+                document.getElementById('exportExcelBtn').addEventListener('click', exportRecordsAsExcel);
+                document.getElementById('exportPdfBtn').addEventListener('click', exportRecordsAsPdf);
+                document.getElementById('exportJsonBtn').addEventListener('click', exportRecordsAsJson);
+
+                const jsonInput = document.getElementById('importJsonFileInput');
+                document.getElementById('importJsonBtn').addEventListener('click', function () {
+                    jsonInput.click();
+                });
+                jsonInput.addEventListener('change', handleImportJsonFile);
+
+                document.getElementById('searchRecordsInput').addEventListener('input', renderRecordsTable);
+                document.getElementById('filterEntitySelect').addEventListener('change', renderRecordsTable);
+
+                // نافذة إدارة القوائم الثابتة
+                document.getElementById('openFixedListsBtn').addEventListener('click', function () {
+                    renderFixedListsModalChips();
+                    document.getElementById('fixedListsModal').classList.remove('hidden');
+                });
+                document.getElementById('closeFixedListsBtn').addEventListener('click', function () {
+                    document.getElementById('fixedListsModal').classList.add('hidden');
+                });
+                document.getElementById('doneFixedListsBtn').addEventListener('click', function () {
+                    document.getElementById('fixedListsModal').classList.add('hidden');
+                });
+
+                document.getElementById('addEntityBtn').addEventListener('click', function () {
+                    const input = document.getElementById('newEntityInput');
+                    const val = input.value.trim();
+                    if (!val) return;
+                    if (!getMergedEntities().includes(val)) {
+                        customEntities.push(val);
+                        persistFixedLists();
+                        showNotification('تمت إضافة اسم الجهه.', 'success');
+                    }
+                    input.value = '';
+                });
+
+                document.getElementById('addReportStatusBtn').addEventListener('click', function () {
+                    const input = document.getElementById('newReportStatusInput');
+                    const val = input.value.trim();
+                    if (!val) return;
+                    if (!getMergedReportStatuses().includes(val)) {
+                        customReportStatuses.push(val);
+                        persistFixedLists();
+                        showNotification('تمت إضافة حالة البلاغ.', 'success');
+                    }
+                    input.value = '';
+                });
+
+                document.getElementById('addIncidentStatusBtn').addEventListener('click', function () {
+                    const input = document.getElementById('newIncidentStatusInput');
+                    const val = input.value.trim();
+                    if (!val) return;
+                    if (!getMergedIncidentStatuses().includes(val)) {
+                        customIncidentStatuses.push(val);
+                        persistFixedLists();
+                        showNotification('تمت إضافة حالة الحادث.', 'success');
+                    }
+                    input.value = '';
+                });
+
                 document.getElementById('closeBannerBtn').addEventListener('click', hideNotification);
             });
+
+            window.__FIREBASE_CONFIG__ = FIREBASE_CONFIG;
+            window.__FIRESTORE_COLLECTION_NAME__ = FIRESTORE_COLLECTION_NAME;
         })();
+    </script>
+
+    <!-- وحدة Firebase Firestore للمزامنة الفورية -->
+    <script type="module">
+        try {
+            const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+            const {
+                getFirestore,
+                collection,
+                doc,
+                setDoc,
+                deleteDoc,
+                onSnapshot
+            } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+            const config = window.__FIREBASE_CONFIG__;
+            const collectionName = window.__FIRESTORE_COLLECTION_NAME__ || 'monitoring_records';
+
+            const app = initializeApp(config);
+            const db = getFirestore(app);
+            const recordsCol = collection(db, collectionName);
+            const listsDoc = doc(db, 'monitoring_settings', 'fixed_lists_v6');
+
+            window.__registerFirestoreBridge({
+                async upsertRecord(id, data) {
+                    await setDoc(doc(db, collectionName, id), data, { merge: true });
+                },
+                async deleteRecord(id) {
+                    await deleteDoc(doc(db, collectionName, id));
+                },
+                async saveLists(listsObj) {
+                    await setDoc(listsDoc, listsObj, { merge: true });
+                }
+            });
+
+            onSnapshot(
+                recordsCol,
+                (snapshot) => {
+                    const items = [];
+                    snapshot.forEach((docSnap) => {
+                        items.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    if (typeof window.__onCloudRecordsUpdated === 'function') {
+                        window.__onCloudRecordsUpdated(items);
+                    }
+                    if (typeof window.__onCloudStatusChanged === 'function') {
+                        window.__onCloudStatusChanged('online', 'متصل بالسحاب (مزامنة فورية)');
+                    }
+                },
+                (err) => {
+                    console.warn('تحذير مستمع سجلات Firestore:', err);
+                    if (typeof window.__onCloudStatusChanged === 'function') {
+                        window.__onCloudStatusChanged('offline', 'وضع محلي احتياطي');
+                    }
+                }
+            );
+
+            onSnapshot(
+                listsDoc,
+                (docSnap) => {
+                    if (docSnap.exists() && typeof window.__onCloudListsUpdated === 'function') {
+                        window.__onCloudListsUpdated(docSnap.data());
+                    }
+                },
+                (err) => {
+                    console.warn('تحذير مستمع القوائم الثابتة Firestore:', err);
+                }
+            );
+        } catch (err) {
+            console.warn('يعمل التطبيق محلياً عبر localStorage:', err);
+            if (typeof window.__onCloudStatusChanged === 'function') {
+                window.__onCloudStatusChanged('offline', 'وضع التخزين المحلي');
+            }
+        }
     </script>
 </body>
 </html>
