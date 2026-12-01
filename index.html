@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>أستمارة رصد البيانات</title>
+    <title>أستمارة رصد البيانات - معاينة مباشرة</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -11,10 +11,10 @@
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- Google Font: Cairo -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Cairo & Tajawal -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 
-    <!-- SheetJS for XLSX Export -->
+    <!-- SheetJS for XLSX Export/Import -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
     <!-- html2canvas & jsPDF for PDF Export -->
@@ -22,38 +22,60 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
     <style>
-        /* لوحة الألوان الداكنة: رصاصي فحمي (#0b0f19, #111827, #1e293b) مع لمسات عنابية (#dc2626) */
+        /* Executive Midnight Slate & Cyan Theme Styling */
+        :root {
+            --bg-midnight: #0b0f19;
+            --bg-card: #111827;
+            --bg-input: #1f2937;
+            --border-slate: #374151;
+            --cyan-accent: #06b6d4;
+            --cyan-glow: rgba(6, 182, 212, 0.25);
+            --emerald-accent: #10b981;
+            --crimson-accent: #ef4444;
+        }
+
         html, body {
-            font-family: 'Cairo', sans-serif;
-            background-color: #0b0f19;
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background-color: var(--bg-midnight);
+            background-image: radial-gradient(circle at 50% 0%, #1e293b 0%, #0b0f19 75%);
             margin: 0;
             padding: 0;
             max-width: 100%;
             overflow-x: hidden;
-            color: #f8fafc;
+            color: #f3f4f6;
         }
 
-        .slate-header {
-            background: linear-gradient(135deg, #1e293b 0%, #111827 68%, #211319 100%);
+        .preview-badge {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 100;
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
             color: #ffffff;
-            border: 1px solid #334155;
-            border-top: 3px solid #dc2626;
-            border-radius: 22px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            box-shadow: 0 0 12px rgba(6, 182, 212, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            letter-spacing: 0.5px;
         }
 
-        .form-card {
-            background-color: #111827;
-            border: 1px solid #263349;
-            color: #f8fafc;
+        .executive-card {
+            background-color: rgba(17, 24, 39, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-slate);
+            box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
+            border-radius: 18px;
         }
 
         .field-label-box {
-            background-color: #1e293b;
-            color: #f8fafc;
-            border: 1px solid #334155;
-            border-right: 4px solid #dc2626;
-            font-weight: 800;
-            font-size: 0.95rem;
+            background-color: #1f2937;
+            color: #e5e7eb;
+            border: 1px solid var(--border-slate);
+            border-right: 4px solid var(--cyan-accent);
+            font-weight: 700;
+            font-size: 0.9rem;
             display: flex;
             align-items: center;
             justify-content: flex-start;
@@ -63,133 +85,146 @@
             min-height: 46px;
             width: 100%;
             box-sizing: border-box;
+            transition: all 0.2s ease;
         }
 
-        .field-label-box.accent-crimson-text {
-            color: #fca5a5;
-            background-color: #1f141b;
-            border-color: #7f1d1d;
-            border-right: 4px solid #dc2626;
+        .field-label-box.accent-cyan-text {
+            border-right-color: #38bdf8;
+            background-color: #182232;
         }
 
         .field-control {
             width: 100%;
-            max-width: 100%;
-            min-width: 0;
             min-height: 46px;
-            background-color: #0b0f19;
-            border: 1px solid #334155;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-slate);
             border-radius: 12px;
             padding: 10px 14px;
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: #f8fafc;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #f9fafb;
             outline: none;
             text-align: right;
             box-sizing: border-box;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+            transition: all 0.2s ease;
         }
 
-        .field-control::placeholder {
-            color: #64748b;
+        .field-control:hover:not(:disabled) {
+            border-color: #6b7280;
+            background-color: #283548;
         }
 
         .field-control:focus {
-            border-color: #dc2626;
-            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
+            border-color: var(--cyan-accent);
+            box-shadow: 0 0 0 3px var(--cyan-glow);
+            background-color: #111827;
         }
 
         .field-control:disabled {
-            background-color: #090d14;
-            border-color: #1e293b;
-            color: #475569;
-            opacity: 0.6;
+            background-color: #111827;
+            border-color: #1f2937;
+            color: #4b5563;
             cursor: not-allowed;
+            opacity: 0.6;
         }
 
-        input[type="date"].field-control {
-            height: 46px;
-            padding: 8px 12px;
-            color-scheme: dark;
+        /* Validation Glows */
+        .field-control.field-invalid {
+            border-color: var(--crimson-accent) !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.3) !important;
+            background-color: rgba(127, 29, 29, 0.2) !important;
         }
 
-        .btn-pill {
-            background-color: #1e293b;
-            color: #f8fafc;
-            border: 1px solid #334155;
-            border-radius: 9999px;
-            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+        .field-label-box.label-invalid {
+            border-color: var(--crimson-accent) !important;
+            border-right-color: var(--crimson-accent) !important;
+            background-color: rgba(127, 29, 29, 0.3) !important;
+            color: #fca5a5 !important;
         }
 
-        .btn-pill:hover {
-            background-color: #2b3a52;
-            border-color: #64748b;
-        }
-
-        .btn-pill:active {
-            transform: scale(0.98);
-        }
-
-        .btn-crimson-pill {
-            background-color: #dc2626;
+        /* Action Buttons */
+        .btn-cyan {
+            background: linear-gradient(135deg, #0891b2 0%, #0284c7 100%);
             color: #ffffff;
-            border: 1px solid #ef4444;
+            border: 1px solid #22d3ee;
             border-radius: 9999px;
-            box-shadow: 0 6px 18px -4px rgba(220, 38, 38, 0.45);
-            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+            box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
+            transition: all 0.2s ease;
         }
 
-        .btn-crimson-pill:hover {
-            background-color: #b91c1c;
-            border-color: #f87171;
+        .btn-cyan:hover {
+            background: linear-gradient(135deg, #06b6d4 0%, #0369a1 100%);
+            box-shadow: 0 6px 18px rgba(6, 182, 212, 0.45);
+            transform: translateY(-1px);
         }
 
-        .btn-crimson-pill:active {
-            transform: scale(0.98);
-        }
-
-        .btn-exit-pill {
-            background-color: #1d1118;
-            color: #fca5a5;
-            border: 1px solid #7f1d1d;
+        .btn-slate {
+            background-color: #1f2937;
+            color: #e5e7eb;
+            border: 1px solid var(--border-slate);
             border-radius: 9999px;
-            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+            transition: all 0.2s ease;
         }
 
-        .btn-exit-pill:hover {
-            background-color: #7f1d1d;
-            border-color: #dc2626;
+        .btn-slate:hover {
+            background-color: #374151;
             color: #ffffff;
+            border-color: #4b5563;
+        }
+
+        .btn-crimson {
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+            color: #ffffff;
+            border: 1px solid #f87171;
+            border-radius: 9999px;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .btn-crimson:hover {
+            background: linear-gradient(135deg, #ef4444 0%, #7f1d1d 100%);
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.45);
         }
 
         @media print {
-            .no-print {
+            .no-print, .preview-badge {
                 display: none !important;
             }
             body {
                 background-color: #ffffff !important;
-                color: #111827 !important;
+                color: #000000 !important;
             }
-            .form-card, .slate-header {
+            .executive-card {
                 background-color: #ffffff !important;
-                color: #111827 !important;
+                color: #000000 !important;
                 box-shadow: none !important;
                 border: 1px solid #cbd5e1 !important;
+            }
+            .field-control, .field-label-box {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                border-color: #cbd5e1 !important;
             }
         }
     </style>
 </head>
 <body class="min-h-screen pb-14">
 
-    <!-- شاشة تسجيل الدخول (بيانات الدخول مخفية تماماً عن الواجهة) -->
-    <div id="loginOverlay" class="fixed inset-0 z-50 bg-[#070a12]/95 flex items-center justify-center p-4">
-        <div class="bg-[#111827] w-full max-w-md rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 border border-[#263349]">
+    <!-- Subtle Preview Badge -->
+    <div class="preview-badge no-print flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+        <span>معاينة مباشرة</span>
+    </div>
+
+    <!-- Hidden Admin Login Modal -->
+    <div id="loginOverlay" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="executive-card w-full max-w-md p-6 sm:p-8 space-y-6 border border-slate-700">
             <div class="text-center space-y-2">
-                <div class="w-16 h-16 bg-[#dc2626]/15 border border-[#dc2626]/50 text-[#ef4444] rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-lg">
+                <div class="w-16 h-16 bg-slate-800 border border-cyan-500/40 text-cyan-400 rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-lg shadow-cyan-950">
                     <i class="fa-solid fa-tower-broadcast"></i>
                 </div>
                 <h2 class="text-2xl font-black text-white">أستمارة رصد البيانات</h2>
-                <p class="text-xs font-semibold text-slate-400">تسجيل الدخول للوصول إلى النظام والمزامنة السحابية</p>
+                <p class="text-xs font-semibold text-slate-400">تسجيل الدخول للنظام وإدارة المزامنة السحابية</p>
             </div>
 
             <form id="loginForm" class="space-y-4" novalidate>
@@ -201,9 +236,9 @@
                             id="loginUsername"
                             placeholder="أدخل اسم المستخدم"
                             autocomplete="username"
-                            class="w-full pl-3 pr-10 py-2.5 bg-[#0b0f19] border border-[#334155] rounded-xl text-sm font-bold text-white placeholder-slate-500 focus:border-[#dc2626] outline-none"
+                            class="field-control pl-3 pr-10 text-sm"
                         >
-                        <i class="fa-solid fa-user absolute right-3 top-3 text-slate-400"></i>
+                        <i class="fa-solid fa-user absolute right-3 top-3.5 text-slate-400"></i>
                     </div>
                 </div>
 
@@ -215,96 +250,95 @@
                             id="loginPassword"
                             placeholder="أدخل كلمة المرور"
                             autocomplete="current-password"
-                            class="w-full pl-3 pr-10 py-2.5 bg-[#0b0f19] border border-[#334155] rounded-xl text-sm font-bold text-white placeholder-slate-500 focus:border-[#dc2626] outline-none"
+                            class="field-control pl-3 pr-10 text-sm"
                         >
-                        <i class="fa-solid fa-lock absolute right-3 top-3 text-slate-400"></i>
+                        <i class="fa-solid fa-lock absolute right-3 top-3.5 text-slate-400"></i>
                     </div>
                 </div>
 
-                <div id="loginError" class="hidden text-center text-xs font-extrabold text-red-200 bg-[#7f1d1d]/40 p-2.5 rounded-xl border border-[#dc2626]">
+                <div id="loginError" class="hidden text-center text-xs font-bold text-red-400 bg-red-950/50 p-2.5 rounded-xl border border-red-800">
                     اسم المستخدم أو كلمة المرور غير صحيحة.
                 </div>
 
                 <button
                     type="submit"
                     id="loginSubmitBtn"
-                    class="w-full py-3 btn-crimson-pill font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                    class="w-full py-3 btn-cyan font-black text-sm flex items-center justify-center gap-2 cursor-pointer"
                 >
                     <i class="fa-solid fa-right-to-bracket"></i>
-                    <span>دخول</span>
+                    <span>دخول النظام</span>
                 </button>
             </form>
         </div>
     </div>
 
-    <!-- واجهة التطبيق الرئيسية -->
+    <!-- Main Web Application -->
     <div id="appContainer" class="hidden">
-        <!-- البطاقة العلوية وشريط الأدوات -->
-        <div class="max-w-6xl mx-auto pt-4 px-4">
-            <header class="slate-header w-full py-6 px-5 sm:px-8 shadow-2xl">
+        <!-- Header & Action Toolbar -->
+        <div class="max-w-7xl mx-auto pt-6 px-4">
+            <header class="executive-card w-full py-6 px-5 sm:px-8 border-t-4 border-t-cyan-500">
                 <div class="flex flex-col gap-5">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h1 class="text-2xl sm:text-3xl font-black text-white tracking-wide">
                                 أستمارة رصد البيانات
                             </h1>
-                            <p id="currentUserBadge" class="text-xs font-bold text-slate-300 mt-1">
+                            <p id="currentUserBadge" class="text-xs font-bold text-slate-400 mt-1">
                                 المستخدم الحالي: --
                             </p>
                         </div>
-                        <div class="w-12 h-12 rounded-2xl bg-[#dc2626]/20 border border-[#dc2626]/50 flex items-center justify-center text-xl text-[#f87171] shrink-0">
-                            <i class="fa-solid fa-tower-broadcast"></i>
+                        <div class="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xl text-cyan-400 shrink-0 shadow-inner">
+                            <i class="fa-solid fa-shield-halved"></i>
                         </div>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
-                        <span id="cloudStatusBadge" class="inline-flex items-center gap-2 bg-[#0b0f19] border border-[#334155] text-slate-100 text-xs sm:text-sm font-extrabold px-4 py-1.5 rounded-full shadow">
-                            <span id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-[#dc2626]"></span>
+                        <span id="cloudStatusBadge" class="inline-flex items-center gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full">
+                            <span id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                             <span id="cloudStatusText">جاري الاتصال بالسحاب...</span>
                         </span>
-                        <span id="roleStatusBadge" class="inline-flex items-center gap-1.5 bg-[#1e293b] border border-[#334155] text-[#fca5a5] text-xs font-extrabold px-3.5 py-1.5 rounded-full">
-                            <i class="fa-solid fa-shield-halved"></i>
+                        <span id="roleStatusBadge" class="inline-flex items-center gap-1.5 bg-slate-900 border border-slate-700 text-slate-300 text-xs font-bold px-3.5 py-1.5 rounded-full">
+                            <i class="fa-solid fa-user-shield text-cyan-400"></i>
                             <span id="roleStatusText">الصلاحية</span>
                         </span>
                     </div>
 
-                    <!-- أزرار الإجراءات -->
-                    <div class="no-print flex flex-wrap items-center gap-2.5">
-                        <button type="button" id="openUsersModalBtn" class="btn-crimson-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-users-gear"></i>
+                    <div class="no-print flex flex-wrap items-center gap-2 pt-1">
+                        <button type="button" id="openUsersModalBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-users-gear text-cyan-400"></i>
                             <span>إدارة المستخدمين</span>
                         </button>
-                        <button type="button" id="openFixedListsBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-list-check"></i>
+                        <button type="button" id="openFixedListsBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-sliders text-cyan-400"></i>
                             <span>إدارة القوائم الثابتة</span>
                         </button>
-                        <button type="button" id="resetFormBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-rotate-right"></i>
-                            <span>تفريغ النموذج</span>
-                        </button>
-                        <button type="button" id="printFormBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-print"></i>
-                            <span>طباعة</span>
-                        </button>
-                        <button type="button" id="exportExcelBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-file-excel"></i>
+                        <button type="button" id="exportExcelBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-file-excel text-emerald-400"></i>
                             <span>تصدير XLSX</span>
                         </button>
-                        <button type="button" id="exportPdfBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-file-pdf"></i>
+                        <button type="button" id="exportPdfBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-file-pdf text-red-400"></i>
                             <span>تصدير PDF</span>
                         </button>
-                        <button type="button" id="exportJsonBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-file-export"></i>
+                        <button type="button" id="exportJsonBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-file-code text-amber-400"></i>
                             <span>تصدير JSON</span>
                         </button>
-                        <button type="button" id="importJsonBtn" class="btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-file-import"></i>
+                        <button type="button" id="importJsonBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-file-import text-blue-400"></i>
                             <span>استيراد JSON</span>
                         </button>
                         <input type="file" id="importJsonFileInput" accept=".json,application/json" class="hidden">
-                        <button type="button" id="logoutBtn" class="btn-exit-pill px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-power-off"></i>
+                        <button type="button" id="printFormBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-print text-slate-300"></i>
+                            <span>طباعة</span>
+                        </button>
+                        <button type="button" id="resetFormBtn" class="btn-slate px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-rotate-left text-slate-300"></i>
+                            <span>تفريغ النموذج</span>
+                        </button>
+                        <button type="button" id="logoutBtn" class="btn-crimson px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-right-from-bracket"></i>
                             <span>خروج</span>
                         </button>
                     </div>
@@ -312,92 +346,68 @@
             </header>
         </div>
 
-        <!-- شريط التنبيهات والإشعارات -->
-        <div id="statusBanner" class="max-w-6xl mx-auto mt-4 px-4 hidden no-print" role="alert">
-            <div id="statusBannerContent" class="rounded-2xl p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow-lg">
+        <!-- Status Banner -->
+        <div id="statusBanner" class="max-w-7xl mx-auto mt-4 px-4 hidden no-print" role="alert">
+            <div id="statusBannerContent" class="rounded-2xl p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow-lg border">
                 <span id="statusBannerMessage"></span>
                 <div class="flex items-center gap-2" id="statusBannerActions">
-                    <button type="button" id="closeBannerBtn" class="px-2.5 py-1 rounded-full bg-[#0b0f19] hover:bg-[#1e293b] border border-[#334155] text-white font-extrabold cursor-pointer">
+                    <button type="button" id="closeBannerBtn" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold cursor-pointer">
                         ✕
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- نافذة إدارة المستخدمين (للمدير فقط) -->
-        <div id="usersModal" class="fixed inset-0 bg-[#070a12]/85 z-50 hidden no-print flex items-center justify-center p-4">
-            <div class="bg-[#111827] text-slate-100 rounded-2xl shadow-2xl w-full max-w-3xl p-5 sm:p-6 space-y-5 border border-[#263349] max-h-[92vh] overflow-y-auto">
-                <div class="flex items-center justify-between border-b border-[#263349] pb-3">
+        <!-- User Management Modal -->
+        <div id="usersModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden no-print flex items-center justify-center p-4">
+            <div class="executive-card w-full max-w-3xl p-5 sm:p-6 space-y-5 border border-slate-700 max-h-[92vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                     <h2 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
-                        <i class="fa-solid fa-users-gear text-[#ef4444]"></i>
+                        <i class="fa-solid fa-users-gear text-cyan-400"></i>
                         <span>إدارة المستخدمين والصلاحيات</span>
                     </h2>
-                    <button type="button" id="closeUsersModalBtn" class="text-slate-400 hover:text-white font-extrabold p-1 cursor-pointer">
-                        ✕
-                    </button>
+                    <button type="button" id="closeUsersModalBtn" class="text-slate-400 hover:text-white font-black p-1 cursor-pointer">✕</button>
                 </div>
 
-                <!-- نموذج إضافة / تعديل مستخدم -->
-                <form id="userForm" class="bg-[#0b0f19] border border-[#263349] rounded-2xl p-4 space-y-4" novalidate>
-                    <div class="flex items-center justify-between">
-                        <h3 id="userFormTitle" class="text-sm font-black text-white">إضافة مستخدم جديد</h3>
-                        <span id="userEditingBadge" class="hidden text-xs font-extrabold px-3 py-0.5 rounded-full bg-[#dc2626]/20 border border-[#dc2626] text-[#fca5a5]">
-                            وضع تعديل مستخدم
-                        </span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <form id="userForm" class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-4" novalidate>
+                    <h3 class="text-sm font-black text-slate-200">إضافة مستخدم جديد</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
-                            <label for="userUsernameInput" class="block text-xs font-extrabold text-slate-300 mb-1">اسم المستخدم (إنجليزي/أرقام)</label>
-                            <input type="text" id="userUsernameInput" placeholder="مثال: user1" class="field-control text-sm min-h-[42px] py-2" autocomplete="off">
+                            <label for="userUsernameInput" class="block text-xs font-bold text-slate-300 mb-1">اسم المستخدم</label>
+                            <input type="text" id="userUsernameInput" placeholder="مثال: officer1" class="field-control text-xs min-h-[40px] py-2">
                         </div>
                         <div>
-                            <label for="userDisplayNameInput" class="block text-xs font-extrabold text-slate-300 mb-1">الاسم الظاهر</label>
-                            <input type="text" id="userDisplayNameInput" placeholder="مثال: محمد العتيبي" class="field-control text-sm min-h-[42px] py-2" autocomplete="off">
+                            <label for="userDisplayNameInput" class="block text-xs font-bold text-slate-300 mb-1">الاسم الظاهر</label>
+                            <input type="text" id="userDisplayNameInput" placeholder="مثال: راصد البيانات" class="field-control text-xs min-h-[40px] py-2">
                         </div>
                         <div>
-                            <label for="userPasswordInput" class="block text-xs font-extrabold text-slate-300 mb-1">كلمة المرور</label>
-                            <input type="password" id="userPasswordInput" placeholder="أدخل كلمة المرور..." class="field-control text-sm min-h-[42px] py-2" autocomplete="new-password">
+                            <label for="userPasswordInput" class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور</label>
+                            <input type="password" id="userPasswordInput" placeholder="كلمة المرور..." class="field-control text-xs min-h-[40px] py-2">
                         </div>
                         <div>
-                            <label for="userRoleSelect" class="block text-xs font-extrabold text-slate-300 mb-1">الدور / الصلاحية</label>
-                            <select id="userRoleSelect" class="field-control text-sm min-h-[42px] py-2 cursor-pointer">
-                                <option value="user">مستخدم عادي (user)</option>
+                            <label for="userRoleSelect" class="block text-xs font-bold text-slate-300 mb-1">الصلاحية</label>
+                            <select id="userRoleSelect" class="field-control text-xs min-h-[40px] py-2 cursor-pointer">
+                                <option value="user">مستخدم (user)</option>
                                 <option value="admin">مدير نظام (admin)</option>
                             </select>
                         </div>
-                        <div>
-                            <label for="userStatusSelect" class="block text-xs font-extrabold text-slate-300 mb-1">حالة الحساب</label>
-                            <select id="userStatusSelect" class="field-control text-sm min-h-[42px] py-2 cursor-pointer">
-                                <option value="active">نشط (active)</option>
-                                <option value="disabled">معطل (disabled)</option>
-                            </select>
-                        </div>
                     </div>
-
-                    <div class="flex flex-wrap items-center gap-2 pt-1">
-                        <button type="submit" id="saveUserBtn" class="btn-crimson-pill px-5 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-user-plus"></i>
-                            <span id="saveUserBtnText">إضافة المستخدم</span>
-                        </button>
-                        <button type="button" id="cancelUserEditBtn" class="hidden btn-pill px-4 py-2 text-xs sm:text-sm font-extrabold cursor-pointer">
-                            إلغاء التعديل
-                        </button>
-                    </div>
+                    <button type="submit" class="btn-cyan px-5 py-2 text-xs font-bold flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>إضافة المستخدم</span>
+                    </button>
                 </form>
 
-                <!-- جدول المستخدمين -->
                 <div class="space-y-2">
-                    <h3 class="text-sm font-black text-white">قائمة المستخدمين المسجلين (<span id="usersCountLabel" class="text-[#fca5a5]">0</span>)</h3>
-                    <div class="overflow-x-auto border border-[#263349] rounded-xl">
-                        <table class="w-full text-xs sm:text-sm text-right border-collapse">
+                    <h3 class="text-sm font-black text-slate-200">المستخدمون الأحاليون (<span id="usersCountLabel">0</span>)</h3>
+                    <div class="overflow-x-auto border border-slate-800 rounded-xl">
+                        <table class="w-full text-xs text-right border-collapse">
                             <thead>
-                                <tr class="bg-[#1e293b] text-slate-200 font-extrabold">
-                                    <th class="p-2.5 border-b border-[#263349]">اسم المستخدم</th>
-                                    <th class="p-2.5 border-b border-[#263349]">الاسم الظاهر</th>
-                                    <th class="p-2.5 border-b border-[#263349]">الصلاحية</th>
-                                    <th class="p-2.5 border-b border-[#263349]">الحالة</th>
-                                    <th class="p-2.5 border-b border-[#263349] text-center">إجراءات</th>
+                                <tr class="bg-slate-900 text-slate-300 font-extrabold">
+                                    <th class="p-2.5 border-b border-slate-800">اسم المستخدم</th>
+                                    <th class="p-2.5 border-b border-slate-800">الاسم الظاهر</th>
+                                    <th class="p-2.5 border-b border-slate-800">الصلاحية</th>
+                                    <th class="p-2.5 border-b border-slate-800 text-center">إجراءات</th>
                                 </tr>
                             </thead>
                             <tbody id="usersTableBody"></tbody>
@@ -405,103 +415,56 @@
                     </div>
                 </div>
 
-                <div class="border-t border-[#263349] pt-3 flex justify-end">
-                    <button type="button" id="doneUsersModalBtn" class="btn-pill px-6 py-2 text-xs sm:text-sm font-extrabold cursor-pointer">
-                        إغلاق
-                    </button>
+                <div class="border-t border-slate-800 pt-3 flex justify-end">
+                    <button type="button" id="doneUsersModalBtn" class="btn-slate px-6 py-2 text-xs font-bold cursor-pointer">إغلاق</button>
                 </div>
             </div>
         </div>
 
-        <!-- نافذة إدارة القوائم الثابتة -->
-        <div id="fixedListsModal" class="fixed inset-0 bg-[#070a12]/85 z-50 hidden no-print flex items-center justify-center p-4">
-            <div class="bg-[#111827] text-slate-100 rounded-2xl shadow-2xl w-full max-w-2xl p-5 sm:p-6 space-y-5 border border-[#263349] max-h-[90vh] overflow-y-auto">
-                <div class="flex items-center justify-between border-b border-[#263349] pb-3">
+        <!-- Fixed Lists Management Modal -->
+        <div id="fixedListsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden no-print flex items-center justify-center p-4">
+            <div class="executive-card w-full max-w-3xl p-5 sm:p-6 space-y-5 border border-slate-700 max-h-[92vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                     <h2 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
-                        <i class="fa-solid fa-sliders text-[#ef4444]"></i>
+                        <i class="fa-solid fa-sliders text-cyan-400"></i>
                         <span>إدارة القوائم الثابتة</span>
                     </h2>
-                    <button type="button" id="closeFixedListsBtn" class="text-slate-400 hover:text-white font-extrabold p-1 cursor-pointer">
-                        ✕
+                    <button type="button" id="closeFixedListsBtn" class="text-slate-400 hover:text-white font-black p-1 cursor-pointer">✕</button>
+                </div>
+
+                <div class="space-y-4" id="fixedListsSectionsContainer"></div>
+
+                <div class="border-t border-slate-800 pt-3 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" id="saveFixedListsBtn" class="btn-cyan px-5 py-2 text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>حفظ ومزامنة القوائم</span>
                     </button>
-                </div>
-
-                <!-- إدارة اسم الجهه -->
-                <div class="space-y-2">
-                    <label for="newEntityInput" class="block text-xs sm:text-sm font-extrabold text-slate-200">
-                        إضافة اسم الجهه:
-                    </label>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="text" id="newEntityInput" placeholder="أدخل اسم الجهه..." class="field-control text-sm min-h-[42px] py-2">
-                        <button type="button" id="addEntityBtn" class="btn-crimson-pill px-5 py-2 text-xs sm:text-sm font-bold shrink-0 cursor-pointer">
-                            إضافة
-                        </button>
-                    </div>
-                    <div id="fixedEntitiesContainer" class="flex flex-wrap gap-2 pt-1"></div>
-                </div>
-
-                <hr class="border-[#263349]">
-
-                <!-- إدارة حالة البلاغ -->
-                <div class="space-y-2">
-                    <label for="newReportStatusInput" class="block text-xs sm:text-sm font-extrabold text-slate-200">
-                        إضافة حالة البلاغ:
-                    </label>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="text" id="newReportStatusInput" placeholder="أدخل حالة البلاغ..." class="field-control text-sm min-h-[42px] py-2">
-                        <button type="button" id="addReportStatusBtn" class="btn-crimson-pill px-5 py-2 text-xs sm:text-sm font-bold shrink-0 cursor-pointer">
-                            إضافة
-                        </button>
-                    </div>
-                    <div id="fixedReportStatusesContainer" class="flex flex-wrap gap-2 pt-1"></div>
-                </div>
-
-                <hr class="border-[#263349]">
-
-                <!-- إدارة حالة الحادث -->
-                <div class="space-y-2">
-                    <label for="newIncidentStatusInput" class="block text-xs sm:text-sm font-extrabold text-slate-200">
-                        إضافة حالة الحادث:
-                    </label>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="text" id="newIncidentStatusInput" placeholder="أدخل حالة الحادث..." class="field-control text-sm min-h-[42px] py-2">
-                        <button type="button" id="addIncidentStatusBtn" class="btn-crimson-pill px-5 py-2 text-xs sm:text-sm font-bold shrink-0 cursor-pointer">
-                            إضافة
-                        </button>
-                    </div>
-                    <div id="fixedIncidentStatusesContainer" class="flex flex-wrap gap-2 pt-1"></div>
-                </div>
-
-                <div class="border-t border-[#263349] pt-3 flex justify-end">
-                    <button type="button" id="doneFixedListsBtn" class="btn-pill px-6 py-2 text-xs sm:text-sm font-extrabold cursor-pointer">
-                        تم
-                    </button>
+                    <button type="button" id="doneFixedListsBtn" class="btn-slate px-6 py-2 text-xs sm:text-sm font-bold cursor-pointer">إغلاق</button>
                 </div>
             </div>
         </div>
 
-        <!-- النموذج الرئيسي (12 حقلاً بالترتيب المحدد) -->
-        <main class="max-w-6xl mx-auto mt-5 px-4 space-y-8">
-            <section class="form-card p-5 sm:p-8 rounded-2xl shadow-xl max-w-full overflow-hidden">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-[#263349]">
+        <!-- Main Form Content (12 Fields Exactly as Requested) -->
+        <main class="max-w-7xl mx-auto mt-6 px-4 space-y-8">
+            <section class="executive-card p-5 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-slate-800">
                     <h2 id="formModeHeading" class="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-                        <span class="w-2.5 h-6 rounded-full bg-[#dc2626] inline-block"></span>
+                        <span class="w-2.5 h-6 rounded-full bg-cyan-500 inline-block shadow-sm shadow-cyan-500"></span>
                         <span>إدخال سجل جديد</span>
                     </h2>
-                    <span id="editModeBadge" class="hidden bg-[#dc2626]/20 border border-[#dc2626] text-[#fca5a5] text-xs font-extrabold px-3.5 py-1 rounded-full">
+                    <span id="editModeBadge" class="hidden bg-cyan-950 border border-cyan-500/50 text-cyan-300 text-xs font-bold px-3 py-1 rounded-full">
                         وضع التعديل نشط
                     </span>
                 </div>
 
                 <form id="monitoringForm" class="space-y-4" novalidate>
-
                     <!-- 1. اسم الجهه -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="entitySelect" class="field-label-box">اسم الجهه</label>
+                            <label for="entitySelect" class="field-label-box">اسم الجهه <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <select id="entitySelect" class="field-control cursor-pointer">
+                            <select id="entitySelect" required class="field-control cursor-pointer">
                                 <option value="">-- اختر اسم الجهه --</option>
                             </select>
                         </div>
@@ -510,30 +473,30 @@
                     <!-- 2. رقم القضيه -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="caseNumberInput" class="field-label-box">رقم القضيه</label>
+                            <label for="caseNumberInput" class="field-label-box">رقم القضيه <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <input type="text" id="caseNumberInput" placeholder="أدخل رقم القضيه..." class="field-control" autocomplete="off">
+                            <input type="text" id="caseNumberInput" required placeholder="أدخل رقم القضيه..." class="field-control" autocomplete="off">
                         </div>
                     </div>
 
                     <!-- 3. التاريخ القضيه -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="caseDateInput" class="field-label-box">التاريخ القضيه</label>
+                            <label for="caseDateInput" class="field-label-box">التاريخ القضيه <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <input type="date" id="caseDateInput" class="field-control">
+                            <input type="date" id="caseDateInput" required class="field-control" autocomplete="off">
                         </div>
                     </div>
 
                     <!-- 4. حالة البلاغ -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="reportStatusSelect" class="field-label-box">حالة البلاغ</label>
+                            <label for="reportStatusSelect" class="field-label-box">حالة البلاغ <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <select id="reportStatusSelect" class="field-control cursor-pointer">
+                            <select id="reportStatusSelect" required class="field-control cursor-pointer">
                                 <option value="">-- اختر حالة البلاغ --</option>
                             </select>
                         </div>
@@ -542,10 +505,10 @@
                     <!-- 5. هل تفاصيل البلاغ صحيحه -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="reportDetailsCorrectSelect" class="field-label-box">هل تفاصيل البلاغ صحيحه</label>
+                            <label for="reportDetailsCorrectSelect" class="field-label-box">هل تفاصيل البلاغ صحيحه <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <select id="reportDetailsCorrectSelect" class="field-control cursor-pointer">
+                            <select id="reportDetailsCorrectSelect" required class="field-control cursor-pointer">
                                 <option value="">-- اختر --</option>
                                 <option value="نعم">نعم</option>
                                 <option value="لا">لا</option>
@@ -556,10 +519,10 @@
                     <!-- 6. هل تم اضافة المعلم -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="landmarkAddedSelect" class="field-label-box">هل تم اضافة المعلم</label>
+                            <label for="landmarkAddedSelect" class="field-label-box">هل تم اضافة المعلم <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <select id="landmarkAddedSelect" class="field-control cursor-pointer">
+                            <select id="landmarkAddedSelect" required class="field-control cursor-pointer">
                                 <option value="">-- اختر --</option>
                                 <option value="نعم">نعم</option>
                                 <option value="لا">لا</option>
@@ -570,10 +533,10 @@
                     <!-- 7. حالة الحادث -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="incidentStatusSelect" class="field-label-box">حالة الحادث</label>
+                            <label for="incidentStatusSelect" class="field-label-box">حالة الحادث <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <select id="incidentStatusSelect" class="field-control cursor-pointer">
+                            <select id="incidentStatusSelect" required class="field-control cursor-pointer">
                                 <option value="">-- اختر حالة الحادث --</option>
                             </select>
                         </div>
@@ -582,20 +545,20 @@
                     <!-- 8. ضابط القضيه -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="caseOfficerInput" class="field-label-box">ضابط القضيه</label>
+                            <label for="caseOfficerInput" class="field-label-box">ضابط القضيه <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <input type="text" id="caseOfficerInput" placeholder="أدخل ضابط القضيه..." class="field-control" autocomplete="off">
+                            <input type="text" id="caseOfficerInput" required placeholder="أدخل ضابط القضيه..." class="field-control" autocomplete="off">
                         </div>
                     </div>
 
                     <!-- 9. هل تصنيف القضيه صحيح -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="caseClassificationCorrectSelect" class="field-label-box">هل تصنيف القضيه صحيح</label>
+                            <label for="caseClassificationCorrectSelect" class="field-label-box">هل تصنيف القضيه صحيح <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <select id="caseClassificationCorrectSelect" class="field-control cursor-pointer">
+                            <select id="caseClassificationCorrectSelect" required class="field-control cursor-pointer">
                                 <option value="">-- اختر --</option>
                                 <option value="نعم">نعم</option>
                                 <option value="لا">لا</option>
@@ -606,13 +569,16 @@
                     <!-- 10. توضيح التصنيف الصحيح في حال كانت الاجابه لا -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="classificationClarificationInput" class="field-label-box accent-crimson-text">توضيح التصنيف الصحيح في حال كانت الاجابه لا</label>
+                            <label for="classificationClarificationInput" class="field-label-box accent-cyan-text">
+                                توضيح التصنيف الصحيح في حال كانت الاجابه لا
+                                <span id="clarificationRequiredStar" class="hidden text-red-400 mr-1">*</span>
+                            </label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
                             <input
                                 type="text"
                                 id="classificationClarificationInput"
-                                placeholder="مفعّل فقط عند اختيار (لا) في حقل هل تصنيف القضيه صحيح..."
+                                placeholder="إلزامي فقط عند اختيار (لا) في حقل هل تصنيف القضيه صحيح..."
                                 class="field-control"
                                 autocomplete="off"
                                 disabled
@@ -623,20 +589,20 @@
                     <!-- 11. الملاحظات المرصوده على الاجراءات والمرفقات -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-start">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="observedNotesInput" class="field-label-box accent-crimson-text">الملاحظات المرصوده على الاجراءات والمرفقات</label>
+                            <label for="observedNotesInput" class="field-label-box accent-cyan-text">الملاحظات المرصوده على الاجراءات والمرفقات <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <textarea id="observedNotesInput" rows="3" class="field-control resize-y" placeholder="أدخل الملاحظات المرصوده على الاجراءات والمرفقات..."></textarea>
+                            <textarea id="observedNotesInput" required rows="3" class="field-control resize-y" placeholder="أدخل الملاحظات المرصوده..."></textarea>
                         </div>
                     </div>
 
                     <!-- 12. هل تم التعديل -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center">
                         <div class="md:col-span-5 min-w-0">
-                            <label for="editedSelect" class="field-label-box">هل تم التعديل</label>
+                            <label for="editedSelect" class="field-label-box">هل تم التعديل <span class="text-red-400 mr-1">*</span></label>
                         </div>
                         <div class="md:col-span-7 min-w-0">
-                            <select id="editedSelect" class="field-control cursor-pointer">
+                            <select id="editedSelect" required class="field-control cursor-pointer">
                                 <option value="">-- اختر --</option>
                                 <option value="نعم">نعم</option>
                                 <option value="لا">لا</option>
@@ -644,13 +610,13 @@
                         </div>
                     </div>
 
-                    <!-- أزرار الحفظ والإلغاء -->
-                    <div class="pt-5 no-print flex flex-wrap items-center justify-center gap-3">
-                        <button type="submit" id="saveRecordBtn" class="btn-crimson-pill px-8 py-3 text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                    <!-- Form Action Buttons -->
+                    <div class="pt-6 no-print flex flex-wrap items-center justify-center gap-3">
+                        <button type="submit" id="saveRecordBtn" class="btn-cyan px-8 py-3 text-sm font-black flex items-center gap-2 cursor-pointer">
                             <i class="fa-solid fa-floppy-disk"></i>
                             <span id="saveRecordBtnText">حفظ السجل</span>
                         </button>
-                        <button type="button" id="cancelEditBtn" class="hidden btn-exit-pill px-6 py-3 text-sm font-extrabold flex items-center gap-2 cursor-pointer">
+                        <button type="button" id="cancelEditBtn" class="hidden btn-slate px-6 py-3 text-sm font-bold flex items-center gap-2 cursor-pointer">
                             <i class="fa-solid fa-xmark"></i>
                             <span>إلغاء التعديل</span>
                         </button>
@@ -658,44 +624,48 @@
                 </form>
             </section>
 
-            <!-- جدول السجلات التفاعلي -->
-            <section id="recordsSection" class="form-card p-5 sm:p-6 rounded-2xl shadow-xl space-y-4 max-w-full">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#263349] pb-4">
+            <!-- Saved Records Data Table Section -->
+            <section id="recordsSection" class="executive-card p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-4">
                     <div>
                         <h2 class="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-                            <i class="fa-solid fa-table-list text-[#ef4444]"></i>
-                            <span>السجلات المرصودة (<span id="savedRecordsCount" class="text-[#fca5a5]">0</span>)</span>
+                            <i class="fa-solid fa-database text-cyan-400"></i>
+                            <span>السجلات المرصودة (<span id="savedRecordsCount" class="text-cyan-400">0</span>)</span>
                         </h2>
-                        <p class="text-xs text-slate-400 mt-0.5">مزامنة فورية عبر Firebase Firestore مع احتياط تلقائي عبر localStorage</p>
+                        <p class="text-xs text-slate-400 mt-0.5">مزامنة فورية عبر Firebase Firestore مع نسخة احتياطية محلية</p>
                     </div>
 
                     <div class="no-print flex flex-col sm:flex-row gap-2 w-full md:w-auto">
                         <input
                             type="text"
                             id="searchRecordsInput"
-                            placeholder="بحث مباشر في السجلات..."
-                            class="field-control text-sm min-h-[40px] py-2 w-full sm:w-64"
+                            placeholder="بحث في السجلات..."
+                            class="field-control text-xs min-h-[40px] py-2 w-full sm:w-64"
                         >
-                        <select id="filterEntitySelect" aria-label="تصفية حسب اسم الجهه" class="field-control text-sm min-h-[40px] py-2 w-full sm:w-52 cursor-pointer">
+                        <select id="filterEntitySelect" aria-label="تصفية حسب اسم الجهه" class="field-control text-xs min-h-[40px] py-2 w-full sm:w-56 cursor-pointer">
                             <option value="">كل الجهات</option>
                         </select>
                     </div>
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-xs sm:text-sm text-right border-collapse border border-[#263349]">
+                    <table class="w-full text-xs text-right border-collapse border border-slate-800">
                         <thead>
-                            <tr class="bg-[#1e293b] text-white font-extrabold">
-                                <th class="border border-[#263349] p-2.5">#</th>
-                                <th class="border border-[#263349] p-2.5">اسم الجهه</th>
-                                <th class="border border-[#263349] p-2.5">رقم القضيه</th>
-                                <th class="border border-[#263349] p-2.5">التاريخ القضيه</th>
-                                <th class="border border-[#263349] p-2.5">حالة البلاغ</th>
-                                <th class="border border-[#263349] p-2.5">حالة الحادث</th>
-                                <th class="border border-[#263349] p-2.5">ضابط القضيه</th>
-                                <th class="border border-[#263349] p-2.5">هل تصنيف القضيه صحيح</th>
-                                <th class="border border-[#263349] p-2.5">هل تم التعديل</th>
-                                <th class="border border-[#263349] p-2.5 no-print text-center">الإجراءات</th>
+                            <tr class="bg-slate-900 text-slate-200 font-black">
+                                <th class="border border-slate-800 p-2.5">#</th>
+                                <th class="border border-slate-800 p-2.5">اسم الجهه</th>
+                                <th class="border border-slate-800 p-2.5">رقم القضيه</th>
+                                <th class="border border-slate-800 p-2.5">التاريخ القضيه</th>
+                                <th class="border border-slate-800 p-2.5">حالة البلاغ</th>
+                                <th class="border border-slate-800 p-2.5">تفاصيل صحيحه</th>
+                                <th class="border border-slate-800 p-2.5">إضافة المعلم</th>
+                                <th class="border border-slate-800 p-2.5">حالة الحادث</th>
+                                <th class="border border-slate-800 p-2.5">ضابط القضيه</th>
+                                <th class="border border-slate-800 p-2.5">تصنيف صحيح</th>
+                                <th class="border border-slate-800 p-2.5">توضيح التصنيف</th>
+                                <th class="border border-slate-800 p-2.5">الملاحظات المرصوده</th>
+                                <th class="border border-slate-800 p-2.5">تم التعديل</th>
+                                <th class="border border-slate-800 p-2.5 no-print text-center">الإجراءات</th>
                             </tr>
                         </thead>
                         <tbody id="recordsTableBody"></tbody>
@@ -705,7 +675,7 @@
         </main>
     </div>
 
-    <!-- سكربت التطبيق الأساسي (يعمل بشكل فوري ومستقل مع دعم تعدد المستخدمين والاحتياط المحلي) -->
+    <!-- Main Logic Script -->
     <script>
         (function () {
             'use strict';
@@ -713,7 +683,8 @@
             const AUTH_SESSION_KEY = 'data_monitoring_session_v1';
             const LOCAL_RECORDS_KEY = 'data_monitoring_records_v1';
             const LOCAL_USERS_KEY = 'data_monitoring_users_v1';
-            const LOCAL_LISTS_KEY = 'data_monitoring_fixed_lists_v1';
+            const LOCAL_LISTS_KEY = 'data_monitoring_lists_v1';
+            const PURGE_FLAG_KEY = 'data_monitoring_purged_v1';
 
             const DEFAULT_ADMIN_USERNAME = 'admin';
             const DEFAULT_ADMIN_PASSWORD = ['1409', '1409'].join('');
@@ -724,78 +695,68 @@
                 displayName: 'مدير النظام',
                 password: DEFAULT_ADMIN_PASSWORD,
                 role: 'admin',
-                status: 'active',
-                isDefaultAdmin: true,
                 createdAt: '2026-01-01T00:00:00.000Z'
             };
 
-            const DEFAULT_ENTITIES = [
-                'شرطة محافظة خيبر',
-                'مركز شرطة الثمد',
-                'مخفر شرطة الصلصله',
-                'مخفر شرطة العشاش',
-                'مخفر شرطة اللحن',
-                'مخفر شرطة المطاوي'
-            ];
+            const DEFAULT_LISTS = Object.freeze({
+                entity: Object.freeze([
+                    'شرطة محافظة خيبر',
+                    'مركز شرطة الثمد',
+                    'مخفر شرطة الصلصله',
+                    'مخفر شرطة العشاش',
+                    'مخفر شرطة اللحن',
+                    'مخفر شرطة المطاوي'
+                ]),
+                reportStatus: Object.freeze([
+                    'متابعة بالمركز',
+                    'اشعار النيابه العامه',
+                    'احالة الى النيابه العامه',
+                    'بلاغ غير مكتمل',
+                    'بلاغ مغلق',
+                    'احالة الى الامارة'
+                ]),
+                incidentStatus: Object.freeze([
+                    'معلوم',
+                    'مجهول',
+                    'معلوم وهارب'
+                ])
+            });
 
-            const DEFAULT_REPORT_STATUSES = [
-                'مفتوح',
-                'تحت المعالجة',
-                'مكتمل',
-                'مغلق'
-            ];
-
-            const DEFAULT_INCIDENT_STATUSES = [
-                'قيد التحقيق',
-                'تحت المتابعة',
-                'معالج',
-                'محفوظ'
-            ];
-
-            const SAMPLE_PREVIEW_RECORDS = [
-                {
-                    id: 'SAMPLE-6001',
-                    entityName: 'شرطة محافظة خيبر',
-                    caseNumber: 'CASE-2026-6001',
-                    caseDate: '2026-12-01',
-                    reportStatus: 'تحت المعالجة',
-                    reportDetailsCorrect: 'نعم',
-                    landmarkAdded: 'نعم',
-                    incidentStatus: 'تحت المتابعة',
-                    caseOfficer: 'ملازم / سالم الحربي',
-                    caseClassificationCorrect: 'لا',
-                    classificationClarification: 'توضيح التصنيف الصحيح للقضية',
-                    observedNotes: 'تمت مراجعة الإجراءات والمرفقات',
-                    edited: 'نعم',
-                    savedAt: '2026-12-01T08:00:00.000Z'
-                },
-                {
-                    id: 'SAMPLE-6002',
-                    entityName: 'مركز شرطة الثمد',
-                    caseNumber: 'CASE-2026-6002',
-                    caseDate: '2026-12-01',
-                    reportStatus: 'مكتمل',
-                    reportDetailsCorrect: 'نعم',
-                    landmarkAdded: 'نعم',
-                    incidentStatus: 'معالج',
-                    caseOfficer: 'نقيب / فهد العنزي',
-                    caseClassificationCorrect: 'نعم',
-                    classificationClarification: '',
-                    observedNotes: 'البيانات مكتملة ومطابقة',
-                    edited: 'لا',
-                    savedAt: '2026-12-01T09:30:00.000Z'
-                }
+            const LIST_META = [
+                { key: 'entity', title: 'اسم الجهه', placeholder: 'أدخل اسم الجهه...' },
+                { key: 'reportStatus', title: 'حالة البلاغ', placeholder: 'أدخل حالة البلاغ...' },
+                { key: 'incidentStatus', title: 'حالة الحادث', placeholder: 'أدخل حالة الحادث...' }
             ];
 
             let records = [];
             let users = [];
             let currentUser = null;
             let editingRecordId = null;
-            let editingUserId = null;
-            let customEntities = [];
-            let customReportStatuses = [];
-            let customIncidentStatuses = [];
-            let isCloudConnected = false;
+            let fixedLists = cloneDefaultLists();
+            let pendingDeleteRecordId = null;
+
+            function cloneDefaultLists() {
+                return {
+                    entity: [...DEFAULT_LISTS.entity],
+                    reportStatus: [...DEFAULT_LISTS.reportStatus],
+                    incidentStatus: [...DEFAULT_LISTS.incidentStatus]
+                };
+            }
+
+            function sanitizeOptionArray(arr, fallback) {
+                if (!Array.isArray(arr)) return [...fallback];
+                const cleaned = arr.map(v => normalizeText(v)).filter(Boolean);
+                return Array.from(new Set(cleaned));
+            }
+
+            function normalizeListsObject(raw) {
+                if (!raw || typeof raw !== 'object') return cloneDefaultLists();
+                return {
+                    entity: sanitizeOptionArray(raw.entity || raw.entities, DEFAULT_LISTS.entity),
+                    reportStatus: sanitizeOptionArray(raw.reportStatus || raw.reportStatuses, DEFAULT_LISTS.reportStatus),
+                    incidentStatus: sanitizeOptionArray(raw.incidentStatus || raw.incidentStatuses, DEFAULT_LISTS.incidentStatus)
+                };
+            }
 
             function escapeHtml(str) {
                 return String(str ?? '')
@@ -816,8 +777,40 @@
                 return normalizeText(val).toLowerCase();
             }
 
-            function isAdmin() {
-                return Boolean(currentUser && currentUser.role === 'admin');
+            function getTodayDateISO() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            function setDefaultCaseDate(force = true) {
+                const dateEl = document.getElementById('caseDateInput');
+                if (!dateEl) return;
+                if (force || !normalizeText(dateEl.value)) {
+                    dateEl.value = getTodayDateISO();
+                }
+            }
+
+            function isPurged() {
+                try {
+                    return localStorage.getItem(PURGE_FLAG_KEY) === '1';
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            function setPurgedFlag() {
+                try {
+                    localStorage.setItem(PURGE_FLAG_KEY, '1');
+                } catch (_) {}
+            }
+
+            function clearPurgedFlag() {
+                try {
+                    localStorage.removeItem(PURGE_FLAG_KEY);
+                } catch (_) {}
             }
 
             function showBanner(message, type = 'info', actionButton = null) {
@@ -831,13 +824,13 @@
                 content.className = 'rounded-2xl p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow-lg border';
 
                 if (type === 'success') {
-                    content.classList.add('bg-emerald-950/90', 'text-emerald-200', 'border-emerald-700');
+                    content.classList.add('bg-emerald-950/80', 'text-emerald-200', 'border-emerald-700');
                 } else if (type === 'error') {
-                    content.classList.add('bg-red-950/90', 'text-red-200', 'border-red-700');
+                    content.classList.add('bg-red-950/80', 'text-red-200', 'border-red-700');
                 } else if (type === 'warning') {
-                    content.classList.add('bg-amber-950/90', 'text-amber-200', 'border-amber-700');
+                    content.classList.add('bg-amber-950/80', 'text-amber-200', 'border-amber-700');
                 } else {
-                    content.classList.add('bg-[#111827]', 'text-slate-100', 'border-[#334155]');
+                    content.classList.add('bg-slate-900', 'text-slate-200', 'border-slate-700');
                 }
 
                 Array.from(actionsEl.querySelectorAll('.dynamic-banner-btn')).forEach(btn => btn.remove());
@@ -845,7 +838,7 @@
                 if (actionButton && actionButton.label && typeof actionButton.onClick === 'function') {
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'dynamic-banner-btn px-3 py-1 rounded-full bg-[#dc2626] hover:bg-[#b91c1c] text-white font-extrabold text-xs cursor-pointer';
+                    btn.className = 'dynamic-banner-btn px-3 py-1 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs cursor-pointer';
                     btn.textContent = actionButton.label;
                     btn.addEventListener('click', actionButton.onClick);
                     actionsEl.insertBefore(btn, actionsEl.firstChild);
@@ -855,17 +848,17 @@
             }
 
             function hideBanner() {
+                pendingDeleteRecordId = null;
                 document.getElementById('statusBanner')?.classList.add('hidden');
             }
 
             function updateCloudStatusBadge(connected, text) {
-                isCloudConnected = Boolean(connected);
                 const dot = document.getElementById('cloudStatusDot');
                 const textEl = document.getElementById('cloudStatusText');
                 if (dot) {
                     dot.className = connected
                         ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse'
-                        : 'w-2.5 h-2.5 rounded-full bg-[#ef4444]';
+                        : 'w-2.5 h-2.5 rounded-full bg-slate-500';
                 }
                 if (textEl) {
                     textEl.textContent = text || (connected ? 'متصل بالسحاب (مزامنة فورية)' : 'وضع التخزين المحلي');
@@ -875,8 +868,6 @@
             function updateUserHeaderBadges() {
                 const userBadge = document.getElementById('currentUserBadge');
                 const roleText = document.getElementById('roleStatusText');
-                const openUsersBtn = document.getElementById('openUsersModalBtn');
-                const openListsBtn = document.getElementById('openFixedListsBtn');
 
                 if (currentUser) {
                     if (userBadge) {
@@ -886,19 +877,8 @@
                         roleText.textContent = currentUser.role === 'admin' ? 'مدير نظام (admin)' : 'مستخدم (user)';
                     }
                 }
-
-                const adminUser = isAdmin();
-                if (openUsersBtn) {
-                    openUsersBtn.classList.toggle('opacity-60', !adminUser);
-                    openUsersBtn.title = adminUser ? 'إدارة المستخدمين' : 'متاح لمدير النظام فقط';
-                }
-                if (openListsBtn) {
-                    openListsBtn.classList.toggle('opacity-60', !adminUser);
-                    openListsBtn.title = adminUser ? 'إدارة القوائم الثابتة' : 'متاح لمدير النظام فقط';
-                }
             }
 
-            // تخزين المستخدمين محلياً مع ضمان وجود الحساب الافتراضي admin دائماً
             function ensureDefaultAdminInUsers(list) {
                 const arr = Array.isArray(list) ? list.slice() : [];
                 const idx = arr.findIndex(u => normalizeUsername(u.username) === DEFAULT_ADMIN_USERNAME);
@@ -911,9 +891,7 @@
                         id: arr[idx].id || DEFAULT_ADMIN_USER.id,
                         username: DEFAULT_ADMIN_USERNAME,
                         password: arr[idx].password || DEFAULT_ADMIN_PASSWORD,
-                        role: 'admin',
-                        status: 'active',
-                        isDefaultAdmin: true
+                        role: 'admin'
                     };
                 }
                 return arr;
@@ -923,8 +901,7 @@
                 try {
                     const raw = localStorage.getItem(LOCAL_USERS_KEY);
                     if (!raw) return ensureDefaultAdminInUsers([]);
-                    const parsed = JSON.parse(raw);
-                    return ensureDefaultAdminInUsers(parsed);
+                    return ensureDefaultAdminInUsers(JSON.parse(raw));
                 } catch (_) {
                     return ensureDefaultAdminInUsers([]);
                 }
@@ -938,6 +915,12 @@
             }
 
             function loadLocalRecords() {
+                if (isPurged()) {
+                    try {
+                        localStorage.setItem(LOCAL_RECORDS_KEY, JSON.stringify([]));
+                    } catch (_) {}
+                    return [];
+                }
                 try {
                     const raw = localStorage.getItem(LOCAL_RECORDS_KEY);
                     if (!raw) return [];
@@ -957,25 +940,19 @@
             function loadLocalLists() {
                 try {
                     const raw = localStorage.getItem(LOCAL_LISTS_KEY);
-                    if (!raw) return;
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed.customEntities)) customEntities = parsed.customEntities;
-                    if (Array.isArray(parsed.customReportStatuses)) customReportStatuses = parsed.customReportStatuses;
-                    if (Array.isArray(parsed.customIncidentStatuses)) customIncidentStatuses = parsed.customIncidentStatuses;
-                } catch (_) {}
+                    if (!raw) return cloneDefaultLists();
+                    return normalizeListsObject(JSON.parse(raw));
+                } catch (_) {
+                    return cloneDefaultLists();
+                }
             }
 
             function saveLocalLists() {
                 try {
-                    localStorage.setItem(LOCAL_LISTS_KEY, JSON.stringify({
-                        customEntities,
-                        customReportStatuses,
-                        customIncidentStatuses
-                    }));
+                    localStorage.setItem(LOCAL_LISTS_KEY, JSON.stringify(fixedLists));
                 } catch (_) {}
             }
 
-            // جلسة الدخول
             function saveSessionUser(userObj) {
                 const payload = userObj ? {
                     id: userObj.id,
@@ -1002,7 +979,6 @@
                     const parsed = JSON.parse(raw);
                     if (!parsed || !parsed.username) return null;
                     const matched = users.find(u => normalizeUsername(u.username) === normalizeUsername(parsed.username));
-                    if (matched && matched.status === 'disabled') return null;
                     return matched || parsed;
                 } catch (_) {
                     return null;
@@ -1016,6 +992,7 @@
                 renderDropdowns();
                 renderRecordsTable();
                 renderUsersTable();
+                renderFixedListsEditor();
             }
 
             function showLoginScreen() {
@@ -1049,14 +1026,6 @@
                 );
 
                 if (matchedUser) {
-                    if (matchedUser.status === 'disabled') {
-                        if (errEl) {
-                            errEl.textContent = 'هذا الحساب معطل حالياً. يرجى مراجعة مدير النظام.';
-                            errEl.classList.remove('hidden');
-                        }
-                        return;
-                    }
-
                     currentUser = { ...matchedUser };
                     saveSessionUser(currentUser);
                     if (errEl) errEl.classList.add('hidden');
@@ -1074,37 +1043,10 @@
                 }
             }
 
-            // إدارة المستخدمين (إضافة، تعديل، تفعيل/تعطيل، حذف)
             function resetUserForm() {
-                editingUserId = null;
                 document.getElementById('userForm')?.reset();
-                document.getElementById('userRoleSelect').value = 'user';
-                document.getElementById('userStatusSelect').value = 'active';
-                document.getElementById('userFormTitle').textContent = 'إضافة مستخدم جديد';
-                document.getElementById('userEditingBadge')?.classList.add('hidden');
-                document.getElementById('saveUserBtnText').textContent = 'إضافة المستخدم';
-                document.getElementById('cancelUserEditBtn')?.classList.add('hidden');
-            }
-
-            function startEditUser(userId) {
-                if (!isAdmin()) {
-                    showBanner('إدارة المستخدمين متاحة لصلاحية مدير النظام (admin) فقط.', 'warning');
-                    return;
-                }
-                const target = users.find(u => u.id === userId);
-                if (!target) return;
-
-                editingUserId = target.id;
-                document.getElementById('userUsernameInput').value = target.username;
-                document.getElementById('userDisplayNameInput').value = target.displayName || '';
-                document.getElementById('userPasswordInput').value = target.password || '';
-                document.getElementById('userRoleSelect').value = target.role || 'user';
-                document.getElementById('userStatusSelect').value = target.status || 'active';
-
-                document.getElementById('userFormTitle').textContent = `تعديل المستخدم (${target.username})`;
-                document.getElementById('userEditingBadge')?.classList.remove('hidden');
-                document.getElementById('saveUserBtnText').textContent = 'حفظ التعديلات';
-                document.getElementById('cancelUserEditBtn')?.classList.remove('hidden');
+                const roleEl = document.getElementById('userRoleSelect');
+                if (roleEl) roleEl.value = 'user';
             }
 
             async function syncUserToCloud(userObj) {
@@ -1119,10 +1061,10 @@
                 return false;
             }
 
-            async function deleteUserFromCloud(userId) {
+            async function deleteUserFromCloud(userObj) {
                 if (typeof window.__cloudDeleteUser === 'function') {
                     try {
-                        await window.__cloudDeleteUser(userId);
+                        await window.__cloudDeleteUser(userObj);
                         return true;
                     } catch (_) {
                         return false;
@@ -1133,16 +1075,11 @@
 
             async function handleUserFormSubmit(event) {
                 event.preventDefault();
-                if (!isAdmin()) {
-                    showBanner('غير مسموح بإضافة أو تعديل المستخدمين إلا لمدير النظام (admin).', 'error');
-                    return;
-                }
 
                 const username = normalizeUsername(document.getElementById('userUsernameInput')?.value || '');
                 const displayName = normalizeText(document.getElementById('userDisplayNameInput')?.value || '');
                 const password = normalizeText(document.getElementById('userPasswordInput')?.value || '');
                 const role = document.getElementById('userRoleSelect')?.value === 'admin' ? 'admin' : 'user';
-                const status = document.getElementById('userStatusSelect')?.value === 'disabled' ? 'disabled' : 'active';
 
                 if (!username) {
                     showBanner('يرجى إدخال اسم المستخدم.', 'warning');
@@ -1153,74 +1090,47 @@
                     return;
                 }
 
-                const duplicate = users.find(
-                    u => normalizeUsername(u.username) === username && u.id !== editingUserId
-                );
+                const duplicate = users.find(u => normalizeUsername(u.username) === username);
                 if (duplicate) {
-                    showBanner('اسم المستخدم مستخدم مسبقاً، يرجى اختيار اسم آخر.', 'warning');
+                    showBanner('اسم المستخدم موجود مسبقاً، يرجى اختيار اسم آخر.', 'warning');
                     return;
                 }
 
-                const isUpdate = Boolean(editingUserId);
-                const existing = isUpdate ? users.find(u => u.id === editingUserId) : null;
-                const isDefaultAdmin = Boolean(existing?.isDefaultAdmin || username === DEFAULT_ADMIN_USERNAME);
-
                 const userObj = {
-                    id: isUpdate ? editingUserId : ('user-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
-                    username: isDefaultAdmin ? DEFAULT_ADMIN_USERNAME : username,
+                    id: 'user-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    username,
                     displayName: displayName || username,
                     password,
-                    role: isDefaultAdmin ? 'admin' : role,
-                    status: isDefaultAdmin ? 'active' : status,
-                    isDefaultAdmin,
-                    createdAt: existing?.createdAt || new Date().toISOString(),
-                    updatedAt: new Date().toISOString()
+                    role,
+                    createdAt: new Date().toISOString()
                 };
 
-                if (isUpdate) {
-                    users = users.map(u => (u.id === userObj.id ? userObj : u));
-                } else {
-                    users = [...users, userObj];
-                }
-
+                users = [...users, userObj];
                 saveLocalUsers();
                 renderUsersTable();
                 resetUserForm();
 
-                if (currentUser && normalizeUsername(currentUser.username) === normalizeUsername(userObj.username)) {
-                    currentUser = { ...userObj };
-                    saveSessionUser(currentUser);
-                    updateUserHeaderBadges();
-                }
-
                 const synced = await syncUserToCloud(userObj);
                 if (synced) {
-                    showBanner(isUpdate ? 'تم تحديث بيانات المستخدم ومزامنتها سحابياً.' : 'تمت إضافة المستخدم ومزامنته سحابياً.', 'success');
+                    showBanner(`تمت إضافة المستخدم (${username}) ومزامنته سحابياً.`, 'success');
                 } else {
-                    showBanner(isUpdate ? 'تم تحديث المستخدم محلياً وسيتمت مزامنته عند توفر السحاب.' : 'تمت إضافة المستخدم محلياً وستتم مزامنته عند توفر السحاب.', 'warning');
+                    showBanner(`تمت إضافة المستخدم (${username}) محلياً.`, 'warning');
                 }
             }
 
             async function handleDeleteUser(userId) {
-                if (!isAdmin()) {
-                    showBanner('حذف المستخدمين متاح لمدير النظام فقط.', 'warning');
-                    return;
-                }
                 const target = users.find(u => u.id === userId);
                 if (!target) return;
 
-                if (target.isDefaultAdmin || normalizeUsername(target.username) === DEFAULT_ADMIN_USERNAME) {
+                if (target.id === DEFAULT_ADMIN_USER.id || normalizeUsername(target.username) === DEFAULT_ADMIN_USERNAME) {
                     showBanner('لا يمكن حذف الحساب الإداري الافتراضي (admin).', 'warning');
                     return;
                 }
 
                 users = users.filter(u => u.id !== userId);
-                if (editingUserId === userId) {
-                    resetUserForm();
-                }
                 saveLocalUsers();
                 renderUsersTable();
-                await deleteUserFromCloud(userId);
+                await deleteUserFromCloud(target);
                 showBanner(`تم حذف المستخدم (${target.username}).`, 'info');
             }
 
@@ -1234,28 +1144,20 @@
 
                 tbody.innerHTML = users.map(u => {
                     const roleBadge = u.role === 'admin'
-                        ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#dc2626]/20 border border-[#dc2626] text-[#fca5a5]">مدير (admin)</span>'
-                        : '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#1e293b] border border-[#334155] text-slate-200">مستخدم (user)</span>';
+                        ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-950 border border-cyan-700 text-cyan-300">مدير (admin)</span>'
+                        : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300">مستخدم (user)</span>';
 
-                    const statusBadge = u.status === 'disabled'
-                        ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-red-950 text-red-300 border border-red-800">معطل</span>'
-                        : '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-800">نشط</span>';
-
-                    const canDelete = !(u.isDefaultAdmin || normalizeUsername(u.username) === DEFAULT_ADMIN_USERNAME);
+                    const canDelete = !(u.id === DEFAULT_ADMIN_USER.id || normalizeUsername(u.username) === DEFAULT_ADMIN_USERNAME);
 
                     return `
-                        <tr class="hover:bg-[#1e293b]/50 text-slate-100">
-                            <td class="p-2.5 border-b border-[#263349] font-extrabold">${escapeHtml(u.username)}</td>
-                            <td class="p-2.5 border-b border-[#263349] font-bold">${escapeHtml(u.displayName || u.username)}</td>
-                            <td class="p-2.5 border-b border-[#263349]">${roleBadge}</td>
-                            <td class="p-2.5 border-b border-[#263349]">${statusBadge}</td>
-                            <td class="p-2.5 border-b border-[#263349] text-center whitespace-nowrap">
-                                <button type="button" data-edit-user="${escapeHtml(u.id)}" class="px-2.5 py-1 rounded-full bg-[#1e293b] hover:bg-[#334155] border border-[#475569] text-xs font-bold ml-1 cursor-pointer">
-                                    تعديل
-                                </button>
+                        <tr class="hover:bg-slate-900 text-slate-300">
+                            <td class="p-2.5 border-b border-slate-800 font-bold text-white">${escapeHtml(u.username)}</td>
+                            <td class="p-2.5 border-b border-slate-800">${escapeHtml(u.displayName || u.username)}</td>
+                            <td class="p-2.5 border-b border-slate-800">${roleBadge}</td>
+                            <td class="p-2.5 border-b border-slate-800 text-center whitespace-nowrap">
                                 ${canDelete
-                                    ? `<button type="button" data-delete-user="${escapeHtml(u.id)}" class="px-2.5 py-1 rounded-full bg-[#7f1d1d]/50 hover:bg-[#dc2626] border border-[#dc2626] text-red-200 hover:text-white text-xs font-bold cursor-pointer">حذف</button>`
-                                    : ''
+                                    ? `<button type="button" data-delete-user="${escapeHtml(u.id)}" class="px-2.5 py-1 rounded-full bg-red-950/60 hover:bg-red-900 border border-red-800 text-red-300 text-xs font-bold cursor-pointer">حذف</button>`
+                                    : '<span class="text-xs text-slate-500 font-bold">أساسي</span>'
                                 }
                             </td>
                         </tr>
@@ -1263,124 +1165,206 @@
                 }).join('');
             }
 
-            // القوائم الثابتة
-            function getMergedEntities() {
-                return Array.from(new Set([...DEFAULT_ENTITIES, ...customEntities]));
+            function getListsPayload() {
+                return {
+                    entity: [...fixedLists.entity],
+                    reportStatus: [...fixedLists.reportStatus],
+                    incidentStatus: [...fixedLists.incidentStatus],
+                    updatedAt: new Date().toISOString()
+                };
             }
 
-            function getMergedReportStatuses() {
-                return Array.from(new Set([...DEFAULT_REPORT_STATUSES, ...customReportStatuses]));
-            }
-
-            function getMergedIncidentStatuses() {
-                return Array.from(new Set([...DEFAULT_INCIDENT_STATUSES, ...customIncidentStatuses]));
+            async function persistFixedLists(notifyCloud = false) {
+                saveLocalLists();
+                renderDropdowns();
+                renderFixedListsEditor();
+                if (typeof window.__cloudSaveLists === 'function') {
+                    try {
+                        await window.__cloudSaveLists(getListsPayload());
+                        if (notifyCloud) {
+                            showBanner('تم حفظ القوائم الثابتة ومزامنتها سحابياً.', 'success');
+                        }
+                    } catch (_) {
+                        if (notifyCloud) {
+                            showBanner('تم حفظ القوائم محلياً وسوف يتم إرسالها لاحقاً.', 'warning');
+                        }
+                    }
+                } else if (notifyCloud) {
+                    showBanner('تم حفظ القوائم الثابتة محلياً.', 'info');
+                }
             }
 
             function renderDropdowns() {
-                const entitySelect = document.getElementById('entitySelect');
-                if (entitySelect) {
-                    const prev = entitySelect.value;
-                    const items = getMergedEntities();
-                    entitySelect.innerHTML =
-                        '<option value="">-- اختر اسم الجهه --</option>' +
-                        items.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');
-                    if (items.includes(prev)) entitySelect.value = prev;
-                }
+                const selectConfigs = [
+                    { id: 'entitySelect', placeholder: '-- اختر اسم الجهه --', items: fixedLists.entity },
+                    { id: 'filterEntitySelect', placeholder: 'كل الجهات', items: fixedLists.entity },
+                    { id: 'reportStatusSelect', placeholder: '-- اختر حالة البلاغ --', items: fixedLists.reportStatus },
+                    { id: 'incidentStatusSelect', placeholder: '-- اختر حالة الحادث --', items: fixedLists.incidentStatus }
+                ];
 
-                const filterEntitySelect = document.getElementById('filterEntitySelect');
-                if (filterEntitySelect) {
-                    const prevFilter = filterEntitySelect.value;
-                    const items = getMergedEntities();
-                    filterEntitySelect.innerHTML =
-                        '<option value="">كل الجهات</option>' +
-                        items.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');
-                    if (items.includes(prevFilter)) filterEntitySelect.value = prevFilter;
-                }
-
-                const reportStatusSelect = document.getElementById('reportStatusSelect');
-                if (reportStatusSelect) {
-                    const prevStatus = reportStatusSelect.value;
-                    const items = getMergedReportStatuses();
-                    reportStatusSelect.innerHTML =
-                        '<option value="">-- اختر حالة البلاغ --</option>' +
-                        items.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-                    if (items.includes(prevStatus)) reportStatusSelect.value = prevStatus;
-                }
-
-                const incidentStatusSelect = document.getElementById('incidentStatusSelect');
-                if (incidentStatusSelect) {
-                    const prevInc = incidentStatusSelect.value;
-                    const items = getMergedIncidentStatuses();
-                    incidentStatusSelect.innerHTML =
-                        '<option value="">-- اختر حالة الحادث --</option>' +
-                        items.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-                    if (items.includes(prevInc)) incidentStatusSelect.value = prevInc;
-                }
+                selectConfigs.forEach(cfg => {
+                    const el = document.getElementById(cfg.id);
+                    if (!el) return;
+                    const prev = el.value;
+                    el.innerHTML =
+                        `<option value="">${escapeHtml(cfg.placeholder)}</option>` +
+                        cfg.items.map(opt => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('');
+                    if (cfg.items.includes(prev)) {
+                        el.value = prev;
+                    }
+                });
             }
 
-            function renderFixedListsModalChips() {
-                const entBox = document.getElementById('fixedEntitiesContainer');
-                if (entBox) {
-                    entBox.innerHTML = getMergedEntities().map(item => {
-                        const isCustom = customEntities.includes(item);
-                        return `
-                            <span class="inline-flex items-center gap-1.5 bg-[#0b0f19] border border-[#334155] text-slate-100 text-xs font-bold px-3 py-1.5 rounded-full">
-                                <span>${escapeHtml(item)}</span>
-                                ${isCustom ? `<button type="button" data-remove-entity="${escapeHtml(item)}" class="text-[#f87171] hover:text-white font-black cursor-pointer" title="حذف">✕</button>` : ''}
-                            </span>
-                        `;
-                    }).join('');
-                }
+            function renderFixedListsEditor() {
+                const container = document.getElementById('fixedListsSectionsContainer');
+                if (!container) return;
 
-                const repBox = document.getElementById('fixedReportStatusesContainer');
-                if (repBox) {
-                    repBox.innerHTML = getMergedReportStatuses().map(item => {
-                        const isCustom = customReportStatuses.includes(item);
-                        return `
-                            <span class="inline-flex items-center gap-1.5 bg-[#0b0f19] border border-[#334155] text-slate-100 text-xs font-bold px-3 py-1.5 rounded-full">
-                                <span>${escapeHtml(item)}</span>
-                                ${isCustom ? `<button type="button" data-remove-report="${escapeHtml(item)}" class="text-[#f87171] hover:text-white font-black cursor-pointer" title="حذف">✕</button>` : ''}
-                            </span>
-                        `;
-                    }).join('');
-                }
+                container.innerHTML = LIST_META.map(meta => {
+                    const items = fixedLists[meta.key] || [];
+                    const rowsHtml = items.length === 0
+                        ? '<div class="text-xs text-slate-500 font-bold py-2">لا توجد خيارات مضافة.</div>'
+                        : items.map((opt, idx) => `
+                            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+                                <span class="text-xs sm:text-sm font-bold text-slate-200 break-all">${idx + 1}. ${escapeHtml(opt)}</span>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" data-list-move-up="${meta.key}" data-index="${idx}" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 border border-slate-700 text-slate-300 text-xs cursor-pointer">
+                                        <i class="fa-solid fa-arrow-up"></i>
+                                    </button>
+                                    <button type="button" data-list-move-down="${meta.key}" data-index="${idx}" ${idx === items.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 border border-slate-700 text-slate-300 text-xs cursor-pointer">
+                                        <i class="fa-solid fa-arrow-down"></i>
+                                    </button>
+                                    <button type="button" data-list-edit="${meta.key}" data-index="${idx}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-xs font-bold cursor-pointer">
+                                        تعديل
+                                    </button>
+                                    <button type="button" data-list-delete="${meta.key}" data-index="${idx}" class="px-2.5 py-1 rounded-lg bg-red-950/60 hover:bg-red-900 border border-red-800 text-red-300 text-xs font-bold cursor-pointer">
+                                        حذف
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('');
 
-                const incBox = document.getElementById('fixedIncidentStatusesContainer');
-                if (incBox) {
-                    incBox.innerHTML = getMergedIncidentStatuses().map(item => {
-                        const isCustom = customIncidentStatuses.includes(item);
-                        return `
-                            <span class="inline-flex items-center gap-1.5 bg-[#0b0f19] border border-[#334155] text-slate-100 text-xs font-bold px-3 py-1.5 rounded-full">
-                                <span>${escapeHtml(item)}</span>
-                                ${isCustom ? `<button type="button" data-remove-incident="${escapeHtml(item)}" class="text-[#f87171] hover:text-white font-black cursor-pointer" title="حذف">✕</button>` : ''}
-                            </span>
-                        `;
-                    }).join('');
-                }
+                    return `
+                        <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-black text-slate-200">${escapeHtml(meta.title)}</h3>
+                                <span class="text-xs font-bold text-cyan-400">${items.length} خيار</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" data-list-add-input="${meta.key}" placeholder="${escapeHtml(meta.placeholder)}" class="field-control text-xs min-h-[40px] py-2">
+                                <button type="button" data-list-add-btn="${meta.key}" class="btn-cyan px-4 py-2 text-xs font-bold shrink-0 cursor-pointer">
+                                    إضافة
+                                </button>
+                            </div>
+                            <div class="space-y-2">${rowsHtml}</div>
+                        </div>
+                    `;
+                }).join('');
             }
 
-            // منطق الحقل 10: توضيح التصنيف الصحيح في حال كانت الاجابه لا
+            // Conditional Logic for Field 10
             function updateClassificationClarificationState() {
                 const classSelect = document.getElementById('caseClassificationCorrectSelect');
                 const clarInput = document.getElementById('classificationClarificationInput');
+                const clarStar = document.getElementById('clarificationRequiredStar');
                 if (!classSelect || !clarInput) return;
 
                 if (classSelect.value === 'لا') {
                     clarInput.disabled = false;
+                    clarInput.required = true;
+                    clarStar?.classList.remove('hidden');
                 } else {
                     clarInput.disabled = true;
+                    clarInput.required = false;
                     clarInput.value = '';
+                    clearFieldValidationHighlight(clarInput);
+                    clarStar?.classList.add('hidden');
                 }
+            }
+
+            function clearFieldValidationHighlight(control) {
+                if (!control) return;
+                control.classList.remove('field-invalid');
+                const row = control.closest('.grid');
+                const label = row ? row.querySelector('.field-label-box') : null;
+                if (label) {
+                    label.classList.remove('label-invalid');
+                }
+            }
+
+            function markFieldInvalid(control) {
+                if (!control) return;
+                control.classList.add('field-invalid');
+                const row = control.closest('.grid');
+                const label = row ? row.querySelector('.field-label-box') : null;
+                if (label) {
+                    label.classList.add('label-invalid');
+                }
+            }
+
+            function clearAllFormValidationHighlights() {
+                const form = document.getElementById('monitoringForm');
+                if (!form) return;
+                form.querySelectorAll('.field-control').forEach(el => clearFieldValidationHighlight(el));
+            }
+
+            // Mandatory Validation Check Across All Active Fields
+            function validateMandatoryFields() {
+                clearAllFormValidationHighlights();
+
+                const isClarificationRequired =
+                    normalizeText(document.getElementById('caseClassificationCorrectSelect')?.value || '') === 'لا';
+
+                const checks = [
+                    { el: document.getElementById('entitySelect'), label: 'اسم الجهه', required: true },
+                    { el: document.getElementById('caseNumberInput'), label: 'رقم القضيه', required: true },
+                    { el: document.getElementById('caseDateInput'), label: 'التاريخ القضيه', required: true },
+                    { el: document.getElementById('reportStatusSelect'), label: 'حالة البلاغ', required: true },
+                    { el: document.getElementById('reportDetailsCorrectSelect'), label: 'هل تفاصيل البلاغ صحيحه', required: true },
+                    { el: document.getElementById('landmarkAddedSelect'), label: 'هل تم اضافة المعلم', required: true },
+                    { el: document.getElementById('incidentStatusSelect'), label: 'حالة الحادث', required: true },
+                    { el: document.getElementById('caseOfficerInput'), label: 'ضابط القضيه', required: true },
+                    { el: document.getElementById('caseClassificationCorrectSelect'), label: 'هل تصنيف القضيه صحيح', required: true },
+                    {
+                        el: document.getElementById('classificationClarificationInput'),
+                        label: 'توضيح التصنيف الصحيح في حال كانت الاجابه لا',
+                        required: isClarificationRequired
+                    },
+                    { el: document.getElementById('observedNotesInput'), label: 'الملاحظات المرصوده على الاجراءات والمرفقات', required: true },
+                    { el: document.getElementById('editedSelect'), label: 'هل تم التعديل', required: true }
+                ];
+
+                const missingFields = [];
+                let firstMissingEl = null;
+
+                checks.forEach(item => {
+                    if (!item.required || !item.el) return;
+                    const val = normalizeText(item.el.value);
+                    if (!val) {
+                        markFieldInvalid(item.el);
+                        missingFields.push(item.label);
+                        if (!firstMissingEl) {
+                            firstMissingEl = item.el;
+                        }
+                    }
+                });
+
+                return {
+                    isValid: missingFields.length === 0,
+                    missingFields,
+                    firstMissingEl
+                };
             }
 
             function resetForm() {
                 document.getElementById('monitoringForm')?.reset();
                 editingRecordId = null;
+                setDefaultCaseDate(true);
+                clearAllFormValidationHighlights();
                 updateClassificationClarificationState();
 
                 const heading = document.getElementById('formModeHeading');
                 if (heading) {
-                    heading.innerHTML = '<span class="w-2.5 h-6 rounded-full bg-[#dc2626] inline-block"></span><span>إدخال سجل جديد</span>';
+                    heading.innerHTML = '<span class="w-2.5 h-6 rounded-full bg-cyan-500 inline-block shadow-sm shadow-cyan-500"></span><span>إدخال سجل جديد</span>';
                 }
                 document.getElementById('editModeBadge')?.classList.add('hidden');
                 document.getElementById('saveRecordBtnText').textContent = 'حفظ السجل';
@@ -1388,34 +1372,24 @@
             }
 
             function collectFormData() {
-                const entityName = document.getElementById('entitySelect')?.value.trim() || '';
-                const caseNumber = document.getElementById('caseNumberInput')?.value.trim() || '';
-                const caseDate = document.getElementById('caseDateInput')?.value.trim() || '';
-                const reportStatus = document.getElementById('reportStatusSelect')?.value.trim() || '';
-                const reportDetailsCorrect = document.getElementById('reportDetailsCorrectSelect')?.value.trim() || '';
-                const landmarkAdded = document.getElementById('landmarkAddedSelect')?.value.trim() || '';
-                const incidentStatus = document.getElementById('incidentStatusSelect')?.value.trim() || '';
-                const caseOfficer = document.getElementById('caseOfficerInput')?.value.trim() || '';
-                const caseClassificationCorrect = document.getElementById('caseClassificationCorrectSelect')?.value.trim() || '';
+                const caseClassificationCorrect = normalizeText(document.getElementById('caseClassificationCorrectSelect')?.value || '');
                 const classificationClarification = caseClassificationCorrect === 'لا'
-                    ? (document.getElementById('classificationClarificationInput')?.value.trim() || '')
+                    ? normalizeText(document.getElementById('classificationClarificationInput')?.value || '')
                     : '';
-                const observedNotes = document.getElementById('observedNotesInput')?.value.trim() || '';
-                const edited = document.getElementById('editedSelect')?.value.trim() || '';
 
                 return {
-                    entityName,
-                    caseNumber,
-                    caseDate,
-                    reportStatus,
-                    reportDetailsCorrect,
-                    landmarkAdded,
-                    incidentStatus,
-                    caseOfficer,
+                    entityName: normalizeText(document.getElementById('entitySelect')?.value || ''),
+                    caseNumber: normalizeText(document.getElementById('caseNumberInput')?.value || ''),
+                    caseDate: normalizeText(document.getElementById('caseDateInput')?.value || '') || getTodayDateISO(),
+                    reportStatus: normalizeText(document.getElementById('reportStatusSelect')?.value || ''),
+                    reportDetailsCorrect: normalizeText(document.getElementById('reportDetailsCorrectSelect')?.value || ''),
+                    landmarkAdded: normalizeText(document.getElementById('landmarkAddedSelect')?.value || ''),
+                    incidentStatus: normalizeText(document.getElementById('incidentStatusSelect')?.value || ''),
+                    caseOfficer: normalizeText(document.getElementById('caseOfficerInput')?.value || ''),
                     caseClassificationCorrect,
                     classificationClarification,
-                    observedNotes,
-                    edited
+                    observedNotes: normalizeText(document.getElementById('observedNotesInput')?.value || ''),
+                    edited: normalizeText(document.getElementById('editedSelect')?.value || '')
                 };
             }
 
@@ -1445,22 +1419,21 @@
 
             async function handleFormSubmit(event) {
                 event.preventDefault();
+                const validation = validateMandatoryFields();
+
+                if (!validation.isValid) {
+                    showBanner(
+                        `يرجى تعبئة كافة الخانات الإلزامية قبل الحفظ. الخانات الناقصة: ${validation.missingFields.join('، ')}.`,
+                        'warning'
+                    );
+                    if (validation.firstMissingEl && typeof validation.firstMissingEl.focus === 'function') {
+                        validation.firstMissingEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        validation.firstMissingEl.focus();
+                    }
+                    return;
+                }
+
                 const data = collectFormData();
-
-                if (!data.entityName) {
-                    showBanner('يرجى اختيار (اسم الجهه).', 'warning');
-                    return;
-                }
-                if (!data.caseNumber) {
-                    showBanner('يرجى إدخال (رقم القضيه).', 'warning');
-                    return;
-                }
-                if (data.caseClassificationCorrect === 'لا' && !data.classificationClarification) {
-                    showBanner('يرجى إدخال (توضيح التصنيف الصحيح في حال كانت الاجابه لا).', 'warning');
-                    document.getElementById('classificationClarificationInput')?.focus();
-                    return;
-                }
-
                 const isUpdate = Boolean(editingRecordId);
                 const recordId = isUpdate
                     ? editingRecordId
@@ -1474,6 +1447,8 @@
                     savedAt: existing?.savedAt || new Date().toISOString(),
                     updatedAt: new Date().toISOString()
                 };
+
+                clearPurgedFlag();
 
                 if (isUpdate) {
                     records = records.map(r => (r.id === recordId ? recordObj : r));
@@ -1489,7 +1464,7 @@
                 if (synced) {
                     showBanner(isUpdate ? 'تم تحديث السجل ومزامنته سحابياً.' : 'تم حفظ السجل ومزامنته سحابياً.', 'success');
                 } else {
-                    showBanner(isUpdate ? 'تم تحديث السجل محلياً وستتم مزامنته عند توفر السحاب.' : 'تم حفظ السجل محلياً وستتم مزامنته عند توفر السحاب.', 'warning');
+                    showBanner(isUpdate ? 'تم تحديث السجل محلياً.' : 'تم حفظ السجل محلياً.', 'warning');
                 }
             }
 
@@ -1498,6 +1473,7 @@
                 if (!rec) return;
 
                 editingRecordId = rec.id;
+                clearAllFormValidationHighlights();
                 document.getElementById('entitySelect').value = rec.entityName || '';
                 document.getElementById('caseNumberInput').value = rec.caseNumber || '';
                 document.getElementById('caseDateInput').value = rec.caseDate || '';
@@ -1514,7 +1490,7 @@
                 document.getElementById('editedSelect').value = rec.edited || '';
 
                 document.getElementById('formModeHeading').innerHTML =
-                    `<span class="w-2.5 h-6 rounded-full bg-[#dc2626] inline-block"></span><span>تعديل السجل (${escapeHtml(rec.caseNumber || rec.id)})</span>`;
+                    `<span class="w-2.5 h-6 rounded-full bg-cyan-500 inline-block shadow-sm shadow-cyan-500"></span><span>تعديل السجل (${escapeHtml(rec.caseNumber || rec.id)})</span>`;
                 document.getElementById('editModeBadge')?.classList.remove('hidden');
                 document.getElementById('saveRecordBtnText').textContent = 'تحديث السجل';
                 document.getElementById('cancelEditBtn')?.classList.remove('hidden');
@@ -1522,15 +1498,37 @@
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
 
-            async function handleDeleteRecord(recordId) {
+            async function executeDeleteRecord(recordId) {
+                const target = records.find(r => r.id === recordId);
                 records = records.filter(r => r.id !== recordId);
                 if (editingRecordId === recordId) {
                     resetForm();
                 }
+                if (records.length === 0) {
+                    setPurgedFlag();
+                }
                 saveLocalRecords();
                 renderRecordsTable();
                 await deleteRecordFromCloud(recordId);
-                showBanner('تم حذف السجل.', 'info');
+                hideBanner();
+                showBanner(`تم حذف السجل${target?.caseNumber ? ` (${target.caseNumber})` : ''}.`, 'info');
+            }
+
+            function handleDeleteRecord(recordId) {
+                const target = records.find(r => r.id === recordId);
+                if (!target) return;
+                pendingDeleteRecordId = recordId;
+                showBanner(
+                    `هل أنت متأكد من حذف السجل رقم (${target.caseNumber || target.id})؟`,
+                    'warning',
+                    {
+                        label: 'تأكيد الحذف النهائي',
+                        onClick: function () {
+                            const idToDelete = pendingDeleteRecordId || recordId;
+                            executeDeleteRecord(idToDelete);
+                        }
+                    }
+                );
             }
 
             function getFilteredRecords() {
@@ -1545,10 +1543,14 @@
                         rec.caseNumber,
                         rec.caseDate,
                         rec.reportStatus,
+                        rec.reportDetailsCorrect,
+                        rec.landmarkAdded,
                         rec.incidentStatus,
                         rec.caseOfficer,
+                        rec.caseClassificationCorrect,
                         rec.classificationClarification,
-                        rec.observedNotes
+                        rec.observedNotes,
+                        rec.edited
                     ].join(' ').toLowerCase();
                     return hay.includes(searchVal);
                 });
@@ -1559,61 +1561,53 @@
                 const countEl = document.getElementById('savedRecordsCount');
                 if (!tbody) return;
 
-                const isUsingSamples = records.length === 0;
-                const displayList = isUsingSamples ? SAMPLE_PREVIEW_RECORDS : getFilteredRecords();
-
+                const filtered = getFilteredRecords();
                 if (countEl) countEl.textContent = String(records.length);
 
-                if (displayList.length === 0) {
+                if (filtered.length === 0) {
                     tbody.innerHTML = `
                         <tr>
-                            <td colspan="10" class="border border-[#263349] p-6 text-center text-slate-400 font-bold">
-                                لا توجد سجلات مطابقة للبحث أو التصفية.
+                            <td colspan="14" class="border border-slate-800 p-6 text-center text-slate-500 font-bold bg-slate-900/50">
+                                لا توجد سجلات مرصودة حالياً.
                             </td>
                         </tr>
                     `;
                     return;
                 }
 
-                tbody.innerHTML = displayList.map((rec, idx) => {
-                    const actionsCell = isUsingSamples
-                        ? `<td class="border border-[#263349] p-2 no-print text-center text-xs text-slate-400 font-bold">نموذج توضيحي</td>`
-                        : `
-                            <td class="border border-[#263349] p-2 no-print text-center whitespace-nowrap">
-                                <button type="button" data-edit-id="${escapeHtml(rec.id)}" class="px-2.5 py-1 rounded-full bg-[#1e293b] hover:bg-[#334155] border border-[#475569] text-slate-100 text-xs font-bold ml-1 cursor-pointer">
-                                    تعديل
-                                </button>
-                                <button type="button" data-delete-id="${escapeHtml(rec.id)}" class="px-2.5 py-1 rounded-full bg-[#7f1d1d]/50 hover:bg-[#dc2626] border border-[#dc2626] text-red-200 hover:text-white text-xs font-bold cursor-pointer">
-                                    حذف
-                                </button>
-                            </td>
-                        `;
-
-                    return `
-                        <tr class="${isUsingSamples ? 'bg-[#1e293b]/35 text-slate-300' : 'hover:bg-[#1e293b]/50 text-slate-100'}">
-                            <td class="border border-[#263349] p-2.5 font-bold">${idx + 1}</td>
-                            <td class="border border-[#263349] p-2.5 font-bold">${escapeHtml(rec.entityName)}</td>
-                            <td class="border border-[#263349] p-2.5 font-bold">${escapeHtml(rec.caseNumber)}</td>
-                            <td class="border border-[#263349] p-2.5">${escapeHtml(rec.caseDate)}</td>
-                            <td class="border border-[#263349] p-2.5">${escapeHtml(rec.reportStatus)}</td>
-                            <td class="border border-[#263349] p-2.5">${escapeHtml(rec.incidentStatus)}</td>
-                            <td class="border border-[#263349] p-2.5">${escapeHtml(rec.caseOfficer)}</td>
-                            <td class="border border-[#263349] p-2.5">${escapeHtml(rec.caseClassificationCorrect)}</td>
-                            <td class="border border-[#263349] p-2.5">${escapeHtml(rec.edited)}</td>
-                            ${actionsCell}
-                        </tr>
-                    `;
-                }).join('');
+                tbody.innerHTML = filtered.map((rec, idx) => `
+                    <tr class="hover:bg-slate-800/60 text-slate-300 bg-slate-900/40">
+                        <td class="border border-slate-800 p-2.5 font-bold text-slate-400">${idx + 1}</td>
+                        <td class="border border-slate-800 p-2.5 font-bold text-cyan-300">${escapeHtml(rec.entityName)}</td>
+                        <td class="border border-slate-800 p-2.5 font-bold text-white">${escapeHtml(rec.caseNumber)}</td>
+                        <td class="border border-slate-800 p-2.5">${escapeHtml(rec.caseDate)}</td>
+                        <td class="border border-slate-800 p-2.5">${escapeHtml(rec.reportStatus)}</td>
+                        <td class="border border-slate-800 p-2.5">${escapeHtml(rec.reportDetailsCorrect)}</td>
+                        <td class="border border-slate-800 p-2.5">${escapeHtml(rec.landmarkAdded)}</td>
+                        <td class="border border-slate-800 p-2.5">${escapeHtml(rec.incidentStatus)}</td>
+                        <td class="border border-slate-800 p-2.5">${escapeHtml(rec.caseOfficer)}</td>
+                        <td class="border border-slate-800 p-2.5">${escapeHtml(rec.caseClassificationCorrect)}</td>
+                        <td class="border border-slate-800 p-2.5">${escapeHtml(rec.classificationClarification)}</td>
+                        <td class="border border-slate-800 p-2.5">${escapeHtml(rec.observedNotes)}</td>
+                        <td class="border border-slate-800 p-2.5">${escapeHtml(rec.edited)}</td>
+                        <td class="border border-slate-800 p-2 no-print text-center whitespace-nowrap">
+                            <button type="button" data-edit-id="${escapeHtml(rec.id)}" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-xs font-bold ml-1 cursor-pointer">
+                                تعديل
+                            </button>
+                            <button type="button" data-delete-id="${escapeHtml(rec.id)}" class="px-2.5 py-1 rounded-full bg-red-950/60 hover:bg-red-900 border border-red-800 text-red-300 text-xs font-bold cursor-pointer">
+                                حذف
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
             }
 
-            // التصدير والاستيراد
             function exportToExcel() {
                 if (typeof XLSX === 'undefined') {
-                    showBanner('مكتبة تصدير XLSX غير متاحة حالياً.', 'error');
+                    showBanner('مكتبة تصدير XLSX غير متاحة.', 'error');
                     return;
                 }
-                const source = records.length > 0 ? records : SAMPLE_PREVIEW_RECORDS;
-                const rows = source.map((r, i) => ({
+                const rows = records.map((r, i) => ({
                     '#': i + 1,
                     'اسم الجهه': r.entityName,
                     'رقم القضيه': r.caseNumber,
@@ -1645,7 +1639,7 @@
                     const canvas = await html2canvas(target, { backgroundColor: '#0b0f19', scale: 2 });
                     const imgData = canvas.toDataURL('image/png');
                     const { jsPDF } = window.jspdf;
-                    const pdf = new jsPDF('p', 'mm', 'a4');
+                    const pdf = new jsPDF('l', 'mm', 'a4');
                     const pageWidth = pdf.internal.pageSize.getWidth();
                     const pageHeight = (canvas.height * pageWidth) / canvas.width;
                     pdf.addImage(imgData, 'PNG', 0, 0, pageWidth, Math.min(pageHeight, pdf.internal.pageSize.getHeight()));
@@ -1659,11 +1653,7 @@
             function exportToJson() {
                 const payload = {
                     exportedAt: new Date().toISOString(),
-                    fixedLists: {
-                        customEntities,
-                        customReportStatuses,
-                        customIncidentStatuses
-                    },
+                    fixedLists: getListsPayload(),
                     records
                 };
                 const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1688,15 +1678,13 @@
                             ? parsed
                             : (Array.isArray(parsed.records) ? parsed.records : []);
 
-                        if (isAdmin() && parsed.fixedLists && typeof parsed.fixedLists === 'object') {
-                            if (Array.isArray(parsed.fixedLists.customEntities)) customEntities = parsed.fixedLists.customEntities;
-                            if (Array.isArray(parsed.fixedLists.customReportStatuses)) customReportStatuses = parsed.fixedLists.customReportStatuses;
-                            if (Array.isArray(parsed.fixedLists.customIncidentStatuses)) customIncidentStatuses = parsed.fixedLists.customIncidentStatuses;
-                            saveLocalLists();
-                            renderDropdowns();
+                        if (parsed.fixedLists && typeof parsed.fixedLists === 'object') {
+                            fixedLists = normalizeListsObject(parsed.fixedLists);
+                            await persistFixedLists(false);
                         }
 
                         if (importedRecords.length > 0) {
+                            clearPurgedFlag();
                             const mapById = new Map(records.map(r => [r.id, r]));
                             importedRecords.forEach(item => {
                                 const id = item.id || ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase());
@@ -1721,16 +1709,24 @@
                 reader.readAsText(file);
             }
 
-            // خطافات المزامنة السحابية من Firestore
+            // Cloud Event Handlers
             window.__onCloudRecordsUpdated = function (cloudRecords) {
                 if (!Array.isArray(cloudRecords)) return;
-                if (cloudRecords.length > 0) {
-                    records = cloudRecords;
+                if (isPurged() && cloudRecords.length > 0) {
+                    cloudRecords.forEach(rec => {
+                        if (rec && rec.id && typeof window.__cloudDeleteRecord === 'function') {
+                            window.__cloudDeleteRecord(rec.id).catch(() => {});
+                        }
+                    });
+                    records = [];
                     saveLocalRecords();
                     renderRecordsTable();
-                } else if (records.length === 0) {
-                    renderRecordsTable();
+                    updateCloudStatusBadge(true, 'متصل بالسحاب (مزامنة فورية)');
+                    return;
                 }
+                records = cloudRecords;
+                saveLocalRecords();
+                renderRecordsTable();
                 updateCloudStatusBadge(true, 'متصل بالسحاب (مزامنة فورية)');
             };
 
@@ -1750,7 +1746,6 @@
                     saveLocalUsers();
                     renderUsersTable();
                 } else {
-                    // تهيئة الحساب الافتراضي في السحاب إذا كانت المجموعة فارغة
                     users = ensureDefaultAdminInUsers(users);
                     users.forEach(u => {
                         if (typeof window.__cloudSaveUser === 'function') {
@@ -1762,12 +1757,10 @@
 
             window.__onCloudListsUpdated = function (remoteLists) {
                 if (!remoteLists || typeof remoteLists !== 'object') return;
-                if (Array.isArray(remoteLists.customEntities)) customEntities = remoteLists.customEntities;
-                if (Array.isArray(remoteLists.customReportStatuses)) customReportStatuses = remoteLists.customReportStatuses;
-                if (Array.isArray(remoteLists.customIncidentStatuses)) customIncidentStatuses = remoteLists.customIncidentStatuses;
+                fixedLists = normalizeListsObject(remoteLists);
                 saveLocalLists();
                 renderDropdowns();
-                renderFixedListsModalChips();
+                renderFixedListsEditor();
             };
 
             window.__onCloudStatusChanged = function (connected, message) {
@@ -1799,13 +1792,9 @@
 
                 document.getElementById('closeBannerBtn')?.addEventListener('click', hideBanner);
 
-                // نافذة إدارة المستخدمين (مقتصرة على مدير النظام)
+                // User Modal
                 const usersModal = document.getElementById('usersModal');
                 document.getElementById('openUsersModalBtn')?.addEventListener('click', function () {
-                    if (!isAdmin()) {
-                        showBanner('إدارة المستخدمين متاحة لمدير النظام (admin) فقط.', 'warning');
-                        return;
-                    }
                     resetUserForm();
                     renderUsersTable();
                     usersModal?.classList.remove('hidden');
@@ -1817,111 +1806,131 @@
                     usersModal?.classList.add('hidden');
                 });
                 document.getElementById('userForm')?.addEventListener('submit', handleUserFormSubmit);
-                document.getElementById('cancelUserEditBtn')?.addEventListener('click', resetUserForm);
 
                 document.getElementById('usersTableBody')?.addEventListener('click', function (e) {
-                    const btn = e.target.closest('button');
+                    const btn = e.target.closest('button[data-delete-user]');
                     if (!btn) return;
-                    if (btn.dataset.editUser) {
-                        startEditUser(btn.dataset.editUser);
-                    } else if (btn.dataset.deleteUser) {
-                        handleDeleteUser(btn.dataset.deleteUser);
-                    }
+                    handleDeleteUser(btn.dataset.deleteUser);
                 });
 
-                // نافذة إدارة القوائم الثابتة
+                // Fixed Lists Modal
                 const listsModal = document.getElementById('fixedListsModal');
+                const listsContainer = document.getElementById('fixedListsSectionsContainer');
+
                 document.getElementById('openFixedListsBtn')?.addEventListener('click', function () {
-                    if (!isAdmin()) {
-                        showBanner('تعديل القوائم الثابتة متاح لمدير النظام (admin) فقط.', 'warning');
-                        return;
-                    }
-                    renderFixedListsModalChips();
+                    renderFixedListsEditor();
                     listsModal?.classList.remove('hidden');
                 });
                 document.getElementById('closeFixedListsBtn')?.addEventListener('click', function () {
                     listsModal?.classList.add('hidden');
                 });
-                document.getElementById('doneFixedListsBtn')?.addEventListener('click', function () {
+                document.getElementById('saveFixedListsBtn')?.addEventListener('click', async function () {
+                    await persistFixedLists(true);
+                });
+                document.getElementById('doneFixedListsBtn')?.addEventListener('click', async function () {
+                    await persistFixedLists(false);
                     listsModal?.classList.add('hidden');
                 });
 
-                document.getElementById('addEntityBtn')?.addEventListener('click', async function () {
-                    if (!isAdmin()) return;
-                    const input = document.getElementById('newEntityInput');
-                    const val = (input?.value || '').trim();
-                    if (!val) return;
-                    if (!getMergedEntities().includes(val)) {
-                        customEntities.push(val);
-                        saveLocalLists();
-                        renderDropdowns();
-                        renderFixedListsModalChips();
-                        if (typeof window.__cloudSaveLists === 'function') {
-                            await window.__cloudSaveLists({ customEntities, customReportStatuses, customIncidentStatuses });
-                        }
-                    }
-                    input.value = '';
-                });
-
-                document.getElementById('addReportStatusBtn')?.addEventListener('click', async function () {
-                    if (!isAdmin()) return;
-                    const input = document.getElementById('newReportStatusInput');
-                    const val = (input?.value || '').trim();
-                    if (!val) return;
-                    if (!getMergedReportStatuses().includes(val)) {
-                        customReportStatuses.push(val);
-                        saveLocalLists();
-                        renderDropdowns();
-                        renderFixedListsModalChips();
-                        if (typeof window.__cloudSaveLists === 'function') {
-                            await window.__cloudSaveLists({ customEntities, customReportStatuses, customIncidentStatuses });
-                        }
-                    }
-                    input.value = '';
-                });
-
-                document.getElementById('addIncidentStatusBtn')?.addEventListener('click', async function () {
-                    if (!isAdmin()) return;
-                    const input = document.getElementById('newIncidentStatusInput');
-                    const val = (input?.value || '').trim();
-                    if (!val) return;
-                    if (!getMergedIncidentStatuses().includes(val)) {
-                        customIncidentStatuses.push(val);
-                        saveLocalLists();
-                        renderDropdowns();
-                        renderFixedListsModalChips();
-                        if (typeof window.__cloudSaveLists === 'function') {
-                            await window.__cloudSaveLists({ customEntities, customReportStatuses, customIncidentStatuses });
-                        }
-                    }
-                    input.value = '';
-                });
-
-                listsModal?.addEventListener('click', async function (e) {
-                    if (!isAdmin()) return;
+                listsContainer?.addEventListener('click', async function (e) {
                     const btn = e.target.closest('button');
                     if (!btn) return;
-                    if (btn.dataset.removeEntity) {
-                        customEntities = customEntities.filter(x => x !== btn.dataset.removeEntity);
-                    } else if (btn.dataset.removeReport) {
-                        customReportStatuses = customReportStatuses.filter(x => x !== btn.dataset.removeReport);
-                    } else if (btn.dataset.removeIncident) {
-                        customIncidentStatuses = customIncidentStatuses.filter(x => x !== btn.dataset.removeIncident);
-                    } else {
+
+                    if (btn.dataset.listAddBtn) {
+                        const listKey = btn.dataset.listAddBtn;
+                        const input = listsContainer.querySelector(`[data-list-add-input="${listKey}"]`);
+                        const newVal = normalizeText(input?.value || '');
+                        if (!newVal) {
+                            showBanner('يرجى إدخال النص أولاً.', 'warning');
+                            return;
+                        }
+                        if (!Array.isArray(fixedLists[listKey])) fixedLists[listKey] = [];
+                        if (fixedLists[listKey].includes(newVal)) {
+                            showBanner('الخيار موجود مسبقاً.', 'warning');
+                            return;
+                        }
+                        fixedLists[listKey].push(newVal);
+                        if (input) input.value = '';
+                        await persistFixedLists(false);
                         return;
                     }
-                    saveLocalLists();
-                    renderDropdowns();
-                    renderFixedListsModalChips();
-                    if (typeof window.__cloudSaveLists === 'function') {
-                        await window.__cloudSaveLists({ customEntities, customReportStatuses, customIncidentStatuses });
+
+                    if (btn.dataset.listMoveUp) {
+                        const listKey = btn.dataset.listMoveUp;
+                        const idx = Number(btn.dataset.index);
+                        const arr = fixedLists[listKey];
+                        if (Array.isArray(arr) && idx > 0 && idx < arr.length) {
+                            const temp = arr[idx - 1];
+                            arr[idx - 1] = arr[idx];
+                            arr[idx] = temp;
+                            await persistFixedLists(false);
+                        }
+                        return;
+                    }
+
+                    if (btn.dataset.listMoveDown) {
+                        const listKey = btn.dataset.listMoveDown;
+                        const idx = Number(btn.dataset.index);
+                        const arr = fixedLists[listKey];
+                        if (Array.isArray(arr) && idx >= 0 && idx < arr.length - 1) {
+                            const temp = arr[idx + 1];
+                            arr[idx + 1] = arr[idx];
+                            arr[idx] = temp;
+                            await persistFixedLists(false);
+                        }
+                        return;
+                    }
+
+                    if (btn.dataset.listEdit) {
+                        const listKey = btn.dataset.listEdit;
+                        const idx = Number(btn.dataset.index);
+                        const arr = fixedLists[listKey];
+                        if (!Array.isArray(arr) || idx < 0 || idx >= arr.length) return;
+                        const currentVal = arr[idx];
+                        const input = listsContainer.querySelector(`[data-list-add-input="${listKey}"]`);
+                        if (input) {
+                            input.value = currentVal;
+                            input.focus();
+                        }
+                        showBanner(
+                            `عدّل النص ثم اضغط على "تطبيق التعديل".`,
+                            'info',
+                            {
+                                label: 'تطبيق التعديل',
+                                onClick: async function () {
+                                    const updatedVal = normalizeText(input?.value || '');
+                                    if (!updatedVal) return;
+                                    arr[idx] = updatedVal;
+                                    fixedLists[listKey] = Array.from(new Set(arr));
+                                    if (input) input.value = '';
+                                    hideBanner();
+                                    await persistFixedLists(false);
+                                }
+                            }
+                        );
+                        return;
+                    }
+
+                    if (btn.dataset.listDelete) {
+                        const listKey = btn.dataset.listDelete;
+                        const idx = Number(btn.dataset.index);
+                        const arr = fixedLists[listKey];
+                        if (Array.isArray(arr) && idx >= 0 && idx < arr.length) {
+                            fixedLists[listKey] = arr.filter((_, i) => i !== idx);
+                            await persistFixedLists(false);
+                        }
                     }
                 });
 
-                // منطق الحقل الشرطي رقم 10
+                // Field 10 Conditional trigger
                 document.getElementById('caseClassificationCorrectSelect')?.addEventListener('change', updateClassificationClarificationState);
 
-                // إرسال النموذج وتفريغه وإلغاء التعديل والطباعة
+                document.getElementById('monitoringForm')?.querySelectorAll('.field-control').forEach(control => {
+                    const clearHandler = () => clearFieldValidationHighlight(control);
+                    control.addEventListener('input', clearHandler);
+                    control.addEventListener('change', clearHandler);
+                });
+
                 document.getElementById('monitoringForm')?.addEventListener('submit', handleFormSubmit);
                 document.getElementById('resetFormBtn')?.addEventListener('click', resetForm);
                 document.getElementById('cancelEditBtn')?.addEventListener('click', resetForm);
@@ -1929,7 +1938,6 @@
                     window.print();
                 });
 
-                // التصدير والاستيراد
                 document.getElementById('exportExcelBtn')?.addEventListener('click', exportToExcel);
                 document.getElementById('exportPdfBtn')?.addEventListener('click', exportToPdf);
                 document.getElementById('exportJsonBtn')?.addEventListener('click', exportToJson);
@@ -1938,11 +1946,9 @@
                 });
                 document.getElementById('importJsonFileInput')?.addEventListener('change', handleImportJsonFile);
 
-                // البحث والتصفية
                 document.getElementById('searchRecordsInput')?.addEventListener('input', renderRecordsTable);
                 document.getElementById('filterEntitySelect')?.addEventListener('change', renderRecordsTable);
 
-                // تعديل وحذف السجلات
                 document.getElementById('recordsTableBody')?.addEventListener('click', function (e) {
                     const btn = e.target.closest('button');
                     if (!btn) return;
@@ -1954,16 +1960,20 @@
                 });
             }
 
-            // التهيئة الفورية
+            // Init
             users = loadLocalUsers();
             saveLocalUsers();
             records = loadLocalRecords();
-            loadLocalLists();
+            saveLocalRecords();
+            fixedLists = loadLocalLists();
+            saveLocalLists();
+            setDefaultCaseDate(true);
             renderDropdowns();
             updateClassificationClarificationState();
             renderRecordsTable();
             renderUsersTable();
-            updateCloudStatusBadge(false, 'وضع التخزين المحلي (جاري ربط السحاب...)');
+            renderFixedListsEditor();
+            updateCloudStatusBadge(false, 'وضع التخزين المحلي');
             bindEvents();
 
             currentUser = loadSessionUser();
@@ -1975,7 +1985,7 @@
         })();
     </script>
 
-    <!-- وحدة Firebase Firestore للمزامنة الفورية (السجلات والمستخدمون والقوائم) -->
+    <!-- Firebase Firestore Live Sync Integration -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import {
@@ -2017,8 +2027,13 @@
                 await setDoc(doc(usersCol, docId), { ...userObj, id: userObj.id || docId }, { merge: true });
             };
 
-            window.__cloudDeleteUser = async function (userId) {
-                await deleteDoc(doc(usersCol, userId));
+            window.__cloudDeleteUser = async function (userObj) {
+                const docId = typeof userObj === 'string'
+                    ? userObj
+                    : String(userObj?.username || userObj?.id || '').toLowerCase();
+                if (docId) {
+                    await deleteDoc(doc(usersCol, docId));
+                }
             };
 
             window.__cloudSaveLists = async function (listsPayload) {
@@ -2040,7 +2055,7 @@
                 },
                 () => {
                     if (typeof window.__onCloudStatusChanged === 'function') {
-                        window.__onCloudStatusChanged(false, 'وضع التخزين المحلي (تعذر الاتصال بالسحاب)');
+                        window.__onCloudStatusChanged(false, 'وضع التخزين المحلي (تعذر الربط)');
                     }
                 }
             );
